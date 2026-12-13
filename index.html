@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TaulaCat</title>
+<meta name="claude:search" content="TaulaCat és una guia web de cuina catalana pensada per al mòbil. Tries un plat tradicional amb foto (calçots, suquet, cargols, trinxat, xató, arròs) i un mapa interactiu de Catalunya et mostra on menjar-lo. Cada restaurant té fotos, descripció, ressenyes per plat, botó per arribar-hi amb Google Maps i una reserva en passos molt grans. Inclou un formulari perquè els restaurants demanin aparèixer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light;--paper:#F7F2EA;--paper2:#EFE6D8;--card:#fffdf9;--ink:#2B2522;--mute:#6a5e56;--line:#e3d9ca;--fang:#A3462D;--safra:#E8B23A;--oliva:#5C6B3A;--blau:#1F4E8C;--sea:#dfe9ee;
+--serif:"Fraunces",Georgia,serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
+:root[data-theme=dark]{color-scheme:dark;--paper:#1b1613;--paper2:#2a221c;--card:#231c18;--ink:#F3ECE2;--mute:#b9ab9e;--line:#3b312a;--fang:#e08b6c;--blau:#8fb3ec;--sea:#16232b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#1b1613;--paper2:#2a221c;--card:#231c18;--ink:#F3ECE2;--mute:#b9ab9e;--line:#3b312a;--fang:#e08b6c;--blau:#8fb3ec;--sea:#16232b}}
+html{scrollbar-color:#A3462D #EFE6D8;scrollbar-width:thin}
+::-webkit-scrollbar{width:12px;height:10px}
+::-webkit-scrollbar-track{background:#EFE6D8}
+::-webkit-scrollbar-thumb{background:#A3462D;border-radius:999px;border:3px solid #EFE6D8}
+::-webkit-scrollbar-thumb:hover{background:#8a3a24}
+:root[data-theme=dark]{scrollbar-color:#e08b6c #2a221c}
+:root[data-theme=dark] ::-webkit-scrollbar-track{background:#2a221c}
+:root[data-theme=dark] ::-webkit-scrollbar-thumb{background:#e08b6c;border-color:#2a221c}
+.gal{scrollbar-width:none}.gal::-webkit-scrollbar{display:none}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--serif);font-weight:800;line-height:1.08;margin:0 0 .35em}
+h1{font-size:clamp(34px,7vw,56px)}
+h2{font-size:clamp(26px,4.5vw,36px)}
+h3{font-size:20px;font-weight:600}
+p{margin:0 0 1em}
+a{color:var(--blau)}
+img{max-width:100%;display:block}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blau);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+.band{padding-block:clamp(28px,5vw,56px)}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+
+header{position:sticky;top:0;z-index:1000;background:var(--paper);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:8px;min-height:60px}
+.logo{font:800 24px var(--serif);color:var(--ink);text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+.mark{width:34px;height:34px;flex:none;background:#F7F2EA;border-radius:6px;padding:3px}
+.logo{letter-spacing:-.01em;gap:10px}
+header nav{display:flex;gap:2px}
+header nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+header nav a.on{background:var(--paper2)}
+header nav a{white-space:nowrap}
+@media(max-width:560px){header nav a.hide{display:none}.logo{font-size:21px}header nav a{padding:10px 8px;font-size:14px}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--blau);color:#fff;border:0;border-radius:14px;padding:12px 22px;min-height:52px;font-weight:600;font-size:17px;text-decoration:none;cursor:pointer}
+:root[data-theme=dark] .btn{background:#2f66b3}
+.btn.light{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.full{width:100%}
+.btn svg{width:24px;height:24px;flex:none}
+
+/* inici */
+
+.hero{background:var(--paper2);overflow:hidden}
+.hero-in{display:grid;gap:4px;align-items:center;padding-block:16px 40px}
+.hero h1{max-width:12em}
+.hero p{font-size:18px;max-width:30em;color:var(--mute)}
+.ill{order:-1}
+.ill svg{width:100%;height:auto;max-height:400px;display:block;margin:0 auto}
+@media(min-width:820px){.hero-in{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;padding-block:48px 56px}.ill{order:0}.ill svg{max-height:460px}}
+.dishes{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr))}
+.dish{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3.4;border:0;padding:0;cursor:pointer;background:#2b2522;color:#fff;text-align:left;text-decoration:none;display:block}
+.dish img{width:100%;height:100%;object-fit:cover}
+.dish span{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72));font:600 18px/1.15 var(--serif)}
+.dish.on{outline:4px solid var(--blau);outline-offset:2px}
+
+.rests{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.rc{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.rc img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.rc div{padding:12px 16px 16px}
+.rc b{font:600 20px var(--serif);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.rc .rt{font:600 16px var(--sans);white-space:nowrap}
+
+/* cerca */
+.step-t{font:600 15px var(--sans);color:var(--fang);margin:0 0 6px}
+#map{height:min(64vh,560px);border-radius:20px;border:1px solid var(--line);background:var(--sea);z-index:1}
+.leaflet-container{font:inherit;background:var(--sea)}
+.pin{width:54px;height:54px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);overflow:hidden;background:#ccc}
+.pin img{width:100%;height:100%;object-fit:cover}
+.pin.on{border-color:var(--safra);transform:scale(1.15)}
+.city{font:600 13px var(--sans);color:#6a5e56;white-space:nowrap;text-shadow:0 0 3px #F7F2EA}
+.sel{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin-top:12px}
+.sel img{width:120px;height:100px;object-fit:cover;border-radius:12px}
+.sel b{font:600 20px var(--serif);display:block}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sbox{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:6px}
+.sbox:focus-within{border-color:var(--blau)}
+.sbox svg{width:22px;height:22px;color:var(--mute);flex:none}
+.sbox input{border:0;background:transparent;font-size:17px;min-height:56px;width:100%;outline:none}
+#sinfo{min-height:1.4em;margin:0 0 18px}
+.filt{display:flex;align-items:center;gap:10px;margin:4px 0 10px;flex-wrap:wrap}
+.filt label{font-weight:600}
+.filt select{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px;font-size:16px}
+.speci{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+.speci a{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 4px;text-decoration:none;color:var(--ink);font-weight:600}
+.speci img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.seals{display:flex;gap:10px;margin:2px 0 14px;position:relative}
+.seal{position:static;width:48px;height:48px;border:0;background:none;padding:2px;border-radius:50%;cursor:pointer}
+.seal svg{width:44px;height:44px;display:block}
+.seal .tip{position:absolute;left:0;top:calc(100% + 6px);width:max-content;max-width:230px;background:var(--ink);color:var(--paper);font:500 14px/1.35 var(--sans);padding:8px 12px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5;text-align:left}
+.seal:hover .tip,.seal:focus-visible .tip,.seal[aria-expanded=true] .tip{opacity:1}
+.segells details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:8px}
+.segells summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center;gap:10px}
+.segells details p{margin:8px 0 2px}
+.sg{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;background:#d8d0c4;color:#5a5048}
+.loc{display:flex!important;align-items:center;gap:10px;font-weight:500!important;margin-top:10px!important}
+.loc input{width:22px;height:22px;min-height:0}
+.chk.lc{background:var(--fang)}
+.seg{display:inline-flex;background:var(--paper2);border-radius:14px;padding:4px;gap:4px;margin:4px 0 14px;max-width:100%}
+.seg button{border:0;background:transparent;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.rlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rlist a{display:grid;grid-template-columns:auto 84px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;text-decoration:none;color:var(--ink)}
+.rlist img{width:84px;height:70px;object-fit:cover;border-radius:10px}
+.rlist b{font:600 19px var(--serif);display:block}
+.rlist span{display:block}
+.rlist .pos{font:800 22px var(--serif);color:var(--fang);width:28px;text-align:center}
+.st{color:#c98a10}
+.avg{font-size:18px;margin:0 0 4px}
+.chk.ex{background:#8a7f75}
+.hint{background:var(--paper2);border-radius:14px;padding:14px 16px;margin-top:12px}
+
+/* fitxa */
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:20px}
+.gal figure{flex:0 0 100%;margin:0;scroll-snap-align:start;position:relative}
+.gal img{width:100%;height:min(56vh,460px);object-fit:cover;border-radius:20px}
+.gal figcaption{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:3px 10px;border-radius:8px}
+.galnav{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.galnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:20px}
+.rgrid{display:grid;gap:28px;margin-top:20px}
+@media(min-width:880px){.rgrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"a s" "b s";align-items:start}.rgrid>div:first-child{grid-area:a}.ra2{grid-area:b}.side{grid-area:s;position:sticky;top:80px}}
+.speci{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+.speci a{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 4px;text-decoration:none;color:var(--ink);font-weight:600}
+.speci img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:10px}
+.panel dl{margin:0 0 6px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:15px}
+.panel dt{color:var(--mute)}.panel dd{margin:0}
+.rev{border-top:1px solid var(--line);padding:14px 0}
+.rev .st{color:#c98a10;letter-spacing:2px;font-size:18px}
+.rev p{margin:6px 0 0}
+form label{display:block;font-weight:600;margin:14px 0 6px}
+form input,form select,form textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:16px;min-height:50px}
+form textarea{min-height:110px;resize:vertical}
+fieldset.pl{border:0;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+fieldset.pl legend{font-weight:600;margin-bottom:6px;padding:0}
+fieldset.pl label{margin:0;font-weight:500}
+fieldset.pl input{position:absolute;opacity:0;width:1px;height:1px}
+fieldset.pl span{display:inline-flex;align-items:center;min-height:48px;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);cursor:pointer}
+fieldset.pl input:checked+span{border-color:var(--blau);background:#e6eefa;color:#1F4E8C;font-weight:600}
+fieldset.pl input:checked+span::before{content:"✓ "}
+fieldset.pl input:focus-visible+span{outline:3px solid var(--blau);outline-offset:2px}
+.upl{position:relative;display:flex!important;align-items:center;gap:12px;margin:0!important;border:2px dashed var(--line);border-radius:14px;padding:14px;min-height:64px;cursor:pointer;color:var(--blau);font-weight:600;background:var(--card)}
+.upl.has{border-style:solid;border-color:var(--oliva);color:var(--ink)}
+.upl:focus-within{outline:3px solid var(--blau);outline-offset:2px}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upl span{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.upl img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.chk{display:inline-block;font-size:13px;font-weight:600;color:#fff;background:var(--oliva);border-radius:999px;padding:1px 10px;margin-left:4px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal span{text-align:center;font-weight:600;color:var(--mute);font-size:15px;padding:4px 0}
+.cal button{aspect-ratio:1;border-radius:14px;border:2px solid var(--line);background:var(--card);font:700 20px var(--sans);color:var(--ink);cursor:pointer}
+.cal button:disabled{opacity:.3;cursor:default}
+.cal button.on{border-color:var(--blau);background:#e6eefa;color:#1F4E8C}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.calh b{font:700 24px var(--serif)}
+.calh button{width:56px;height:56px;border-radius:50%;border:0;background:var(--paper2);font-size:26px;cursor:pointer;color:var(--ink)}
+.calh button:disabled{opacity:.3}
+.other{width:100%;margin-top:14px;min-height:72px;border-radius:20px;border:3px dashed var(--line);background:transparent;font:700 22px var(--sans);color:var(--blau);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.other.on{border-style:solid;border-color:var(--blau);background:#e6eefa}
+form input:focus,form select:focus,form textarea:focus{border-color:var(--blau);outline:none}
+.stars{display:flex;gap:6px}
+.stars button{width:52px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:28px;line-height:1;cursor:pointer;color:#c9bfb2}
+.stars button.on{color:#d99a12;border-color:#d99a12}
+.ok{background:var(--paper2);border-radius:14px;padding:14px 16px;margin-top:12px}
+
+/* reserva per a tothom */
+.kid{position:fixed;inset:0;z-index:2000;background:var(--paper);display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) 16px calc(16px + var(--safe))}
+.kid .top{display:flex;align-items:center;gap:12px;max-width:640px;width:100%;margin:0 auto}
+.kid .x{width:52px;height:52px;border-radius:50%;border:0;background:var(--paper2);font-size:26px;cursor:pointer}
+.dots{display:flex;gap:8px;flex:1;justify-content:center}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--fang)}
+.kid .body{flex:1;overflow:auto;max-width:640px;width:100%;margin:0 auto;padding-top:18px}
+.kid h2{font-size:clamp(32px,8vw,44px);text-align:center;margin:8px 0 22px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.big.h3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big.h3 button{min-height:92px;font-size:22px;border-radius:20px}
+.big.h3 button svg{width:30px;height:30px}
+.big button{min-height:110px;border-radius:24px;border:3px solid var(--line);background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 24px var(--sans);color:var(--ink);padding:10px}
+.big button small{font:500 17px var(--sans);color:var(--mute)}
+.big button.on{border-color:var(--blau);background:#e6eefa;color:#1F4E8C}
+.big button svg{width:40px;height:40px}
+.count{display:flex;align-items:center;justify-content:center;gap:22px}
+.count button{width:96px;height:96px;border-radius:50%;border:0;background:var(--blau);color:#fff;font:700 52px/1 var(--sans);cursor:pointer}
+.count button:disabled{opacity:.3}
+.count output{font:800 96px/1 var(--serif);min-width:1.4em;text-align:center}
+.people{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:18px;color:var(--fang)}
+.people svg{width:34px;height:34px}
+.kid input{width:100%;font-size:28px;text-align:center;border:3px solid var(--line);border-radius:20px;padding:18px;background:var(--card)}
+.kid input:focus{border-color:var(--blau);outline:none}
+.kid .nav{display:flex;gap:12px;max-width:640px;width:100%;margin:12px auto 0}
+.kid .nav .btn{flex:1;min-height:68px;font-size:22px;border-radius:20px}
+.ticket{background:var(--card);border:3px solid var(--oliva);border-radius:26px;padding:24px;text-align:center}
+.ticket p{font-size:24px;margin:6px 0}
+.ticket b{font-family:var(--serif)}
+.tick{width:84px;height:84px;border-radius:50%;background:var(--oliva);color:#fff;display:grid;place-items:center;margin:0 auto 10px}
+.tick svg{width:44px;height:44px}
+
+footer{background:var(--paper2);margin-top:24px}
+footer .wrap{padding-block:26px 32px}
+footer details{margin-top:10px;font-size:13px;color:var(--mute)}
+footer summary{cursor:pointer;min-height:32px}
+@media(prefers-reduced-motion:no-preference){.rc,.dish{transition:transform .15s}.rc:hover,.dish:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <a class="logo" href="#inici" aria-label="TaulaCat, inici"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="#A3462D"><path d="M0 0h14a14 14 0 0 1-14 14z"/><path d="M48 0v14a14 14 0 0 1-14-14z"/><path d="M0 48v-14a14 14 0 0 1 14 14z"/><path d="M48 48h-14a14 14 0 0 1 14-14z"/><ellipse cx="24" cy="15" rx="4" ry="8"/><ellipse cx="24" cy="33" rx="4" ry="8"/><ellipse cx="15" cy="24" rx="8" ry="4"/><ellipse cx="33" cy="24" rx="8" ry="4"/></g><g fill="#E8B23A"><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(45 24 24)"/><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(135 24 24)"/><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(225 24 24)"/><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="3"/></g></svg>TaulaCat</a>
+ <nav><a href="#inici" data-nav="inici" class="hide">Inici</a><a href="#cerca" data-nav="cerca">Cerca</a><a href="#restaurant" data-nav="restaurant">Ets un restaurant?</a></nav>
+</div></header>
+
+<main id="app"><div class="wrap band"><p>Carregant…</p></div></main>
+
+<footer><div class="wrap">
+ <p class="logo" style="margin:0 0 6px"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="#A3462D"><path d="M0 0h14a14 14 0 0 1-14 14z"/><path d="M48 0v14a14 14 0 0 1-14-14z"/><path d="M0 48v-14a14 14 0 0 1 14 14z"/><path d="M48 48h-14a14 14 0 0 1 14-14z"/><ellipse cx="24" cy="15" rx="4" ry="8"/><ellipse cx="24" cy="33" rx="4" ry="8"/><ellipse cx="15" cy="24" rx="8" ry="4"/><ellipse cx="33" cy="24" rx="8" ry="4"/></g><g fill="#E8B23A"><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(45 24 24)"/><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(135 24 24)"/><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(225 24 24)"/><ellipse cx="24" cy="17" rx="2" ry="4.5" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="3"/></g></svg>TaulaCat</p>
+ <p class="mute" style="margin:0">100% gastronomia catalana, 0% trampes per a turistes.</p>
+ <p class="small mute" style="margin:10px 0 0">Prototip acadèmic · ESIC Barcelona 2026. Els restaurants són reals, però no tenen cap relació amb aquest projecte. Les dades vénen de guies i premsa públiques i poden haver canviat: confirmeu horaris trucant-hi. Les reserves d'aquesta web no s'envien a cap restaurant. Les ressenyes i els segells són d'exemple: no són opinions ni certificacions reals.</p>
+ <details><summary>Crèdits de les fotos (Wikimedia Commons)</summary><ul id="credits"></ul></details>
+</div></footer>
+
+<div id="layer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const CAT={"type":"MultiPolygon","coordinates":[[[[0.159,40.75],[0.182,40.728],[0.226,40.733],[0.237,40.702],[0.262,40.706],[0.292,40.689],[0.266,40.645],[0.283,40.628],[0.402,40.602],[0.444,40.578],[0.433,40.565],[0.439,40.546],[0.51,40.524],[0.538,40.568],[0.547,40.573],[0.551,40.57],[0.557,40.572],[0.548,40.574],[0.591,40.613],[0.605,40.609],[0.593,40.616],[0.609,40.617],[0.601,40.622],[0.666,40.625],[0.693,40.64],[0.746,40.636],[0.708,40.591],[0.592,40.579],[0.621,40.551],[0.676,40.563],[0.701,40.58],[0.754,40.639],[0.856,40.685],[0.877,40.717],[0.873,40.73],[0.865,40.721],[0.846,40.728],[0.85,40.728],[0.851,40.731],[0.86,40.733],[0.866,40.727],[0.861,40.737],[0.828,40.734],[0.766,40.793],[0.733,40.793],[0.734,40.792],[0.727,40.79],[0.725,40.787],[0.733,40.79],[0.751,40.784],[0.783,40.773],[0.783,40.768],[0.729,40.77],[0.709,40.786],[0.701,40.807],[0.711,40.808],[0.735,40.824],[0.736,40.824],[0.741,40.823],[0.749,40.844],[0.792,40.867],[0.791,40.871],[0.834,40.916],[0.851,40.926],[0.862,40.947],[0.931,40.988],[0.985,41.04],[1.126,41.075],[1.171,41.055],[1.192,41.088],[1.206,41.083],[1.199,41.094],[1.209,41.087],[1.214,41.087],[1.205,41.096],[1.216,41.09],[1.223,41.106],[1.233,41.108],[1.223,41.104],[1.223,41.096],[1.226,41.105],[1.249,41.109],[1.229,41.096],[1.213,41.079],[1.297,41.127],[1.402,41.133],[1.514,41.178],[1.607,41.184],[1.736,41.216],[1.73,41.206],[1.744,41.218],[1.815,41.236],[1.866,41.236],[1.921,41.26],[2.024,41.266],[2.152,41.295],[2.155,41.298],[2.167,41.309],[2.168,41.311],[2.143,41.299],[2.166,41.341],[2.149,41.33],[2.151,41.346],[2.167,41.347],[2.185,41.381],[2.185,41.358],[2.198,41.387],[2.265,41.458],[2.371,41.489],[2.463,41.543],[2.555,41.579],[2.775,41.649],[2.82,41.689],[2.934,41.715],[2.977,41.758],[3.056,41.787],[3.102,41.845],[3.129,41.841],[3.177,41.866],[3.183,41.887],[3.21,41.902],[3.214,41.937],[3.234,41.961],[3.21,41.974],[3.196,42.011],[3.212,42.069],[3.169,42.105],[3.177,42.111],[3.124,42.128],[3.116,42.219],[3.135,42.248],[3.165,42.265],[3.218,42.232],[3.23,42.252],[3.244,42.25],[3.249,42.241],[3.262,42.237],[3.264,42.238],[3.254,42.253],[3.282,42.254],[3.288,42.266],[3.276,42.287],[3.299,42.284],[3.287,42.304],[3.322,42.319],[3.268,42.34],[3.25,42.33],[3.229,42.352],[3.197,42.335],[3.188,42.352],[3.163,42.36],[3.155,42.38],[3.163,42.385],[3.163,42.386],[3.167,42.389],[3.167,42.39],[3.153,42.393],[3.171,42.416],[3.161,42.428],[3.175,42.435],[3.121,42.438],[3.085,42.426],[3.041,42.475],[2.967,42.465],[2.947,42.482],[2.918,42.456],[2.87,42.467],[2.862,42.455],[2.839,42.459],[2.827,42.439],[2.777,42.412],[2.734,42.425],[2.674,42.405],[2.671,42.387],[2.651,42.386],[2.675,42.357],[2.672,42.341],[2.571,42.358],[2.533,42.333],[2.481,42.341],[2.435,42.375],[2.433,42.393],[2.361,42.403],[2.312,42.429],[2.291,42.424],[2.257,42.439],[2.206,42.417],[2.168,42.425],[2.133,42.415],[2.117,42.383],[2.085,42.362],[2.016,42.347],[1.965,42.381],[1.959,42.424],[1.941,42.43],[1.937,42.454],[1.891,42.448],[1.823,42.487],[1.73,42.492],[1.726,42.505],[1.704,42.49],[1.663,42.493],[1.654,42.467],[1.598,42.468],[1.579,42.45],[1.561,42.459],[1.551,42.433],[1.457,42.436],[1.443,42.444],[1.441,42.475],[1.408,42.486],[1.468,42.51],[1.451,42.54],[1.414,42.535],[1.445,42.568],[1.427,42.582],[1.443,42.603],[1.42,42.625],[1.414,42.656],[1.387,42.669],[1.389,42.687],[1.351,42.702],[1.357,42.72],[1.253,42.714],[1.229,42.728],[1.17,42.708],[1.133,42.728],[1.128,42.756],[1.079,42.788],[0.984,42.787],[0.96,42.806],[0.926,42.789],[0.811,42.839],[0.777,42.836],[0.709,42.861],[0.678,42.855],[0.659,42.839],[0.67,42.802],[0.645,42.783],[0.667,42.775],[0.639,42.755],[0.661,42.752],[0.68,42.723],[0.677,42.691],[0.66,42.688],[0.696,42.659],[0.698,42.629],[0.768,42.61],[0.741,42.544],[0.75,42.535],[0.735,42.54],[0.721,42.525],[0.72,42.513],[0.74,42.505],[0.713,42.487],[0.701,42.496],[0.69,42.488],[0.746,42.385],[0.722,42.367],[0.771,42.351],[0.74,42.337],[0.765,42.323],[0.745,42.301],[0.734,42.25],[0.703,42.19],[0.699,42.172],[0.714,42.162],[0.696,42.152],[0.7,42.107],[0.652,42.026],[0.664,42.015],[0.657,42.002],[0.642,41.982],[0.639,41.995],[0.618,41.989],[0.606,41.96],[0.587,41.967],[0.562,41.938],[0.607,41.919],[0.595,41.917],[0.593,41.884],[0.607,41.872],[0.579,41.863],[0.58,41.851],[0.555,41.853],[0.544,41.821],[0.515,41.822],[0.483,41.801],[0.47,41.766],[0.399,41.758],[0.395,41.731],[0.385,41.74],[0.326,41.675],[0.358,41.632],[0.346,41.622],[0.35,41.599],[0.402,41.593],[0.429,41.602],[0.43,41.565],[0.448,41.542],[0.397,41.49],[0.339,41.481],[0.357,41.452],[0.344,41.415],[0.32,41.394],[0.374,41.352],[0.348,41.329],[0.368,41.319],[0.367,41.301],[0.386,41.279],[0.374,41.249],[0.381,41.236],[0.321,41.224],[0.302,41.161],[0.253,41.15],[0.248,41.13],[0.214,41.137],[0.201,41.126],[0.209,41.117],[0.201,41.085],[0.221,41.083],[0.218,41.064],[0.23,41.055],[0.218,41.044],[0.233,41.047],[0.232,41.035],[0.246,41.041],[0.28,41.02],[0.259,41.015],[0.294,40.971],[0.239,40.884],[0.256,40.874],[0.256,40.845],[0.28,40.82],[0.234,40.787],[0.23,40.767],[0.189,40.749],[0.176,40.754],[0.176,40.741],[0.159,40.75]]],[[[0.708,40.636],[0.708,40.635],[0.708,40.636],[0.708,40.636]]],[[[0.723,40.779],[0.723,40.778],[0.723,40.778],[0.723,40.779]]],[[[0.732,40.789],[0.731,40.787],[0.733,40.787],[0.732,40.789]]],[[[0.732,40.787],[0.732,40.786],[0.733,40.786],[0.732,40.787]]],[[[0.734,40.787],[0.734,40.787],[0.735,40.787],[0.734,40.787]]],[[[0.734,40.786],[0.734,40.786],[0.735,40.786],[0.734,40.786]]],[[[0.734,40.788],[0.734,40.787],[0.735,40.787],[0.734,40.788]]],[[[0.735,40.788],[0.735,40.788],[0.735,40.788],[0.735,40.788]]],[[[0.736,40.824],[0.736,40.824],[0.736,40.824],[0.736,40.824]]],[[[0.736,40.824],[0.736,40.824],[0.736,40.823],[0.736,40.824]]],[[[0.736,40.824],[0.736,40.824],[0.736,40.824],[0.736,40.824]]],[[[0.736,40.824],[0.736,40.824],[0.736,40.824],[0.736,40.824]]],[[[0.756,40.847],[0.756,40.847],[0.757,40.847],[0.756,40.847]]],[[[0.795,40.874],[0.795,40.874],[0.795,40.874],[0.795,40.874]]],[[[0.808,40.887],[0.808,40.887],[0.808,40.887],[0.808,40.887]]],[[[0.854,40.73],[0.854,40.729],[0.855,40.73],[0.854,40.73]]],[[[0.86,40.73],[0.863,40.725],[0.865,40.726],[0.86,40.73]]],[[[0.862,40.724],[0.861,40.723],[0.863,40.723],[0.862,40.724]]],[[[1.371,41.13],[1.371,41.13],[1.371,41.13],[1.371,41.13]]],[[[1.79,41.226],[1.79,41.225],[1.79,41.226],[1.79,41.226]]],[[[1.957,42.458],[1.983,42.447],[2.014,42.452],[1.992,42.462],[1.986,42.475],[1.999,42.485],[1.981,42.495],[1.957,42.458]]],[[[2.172,41.349],[2.173,41.317],[2.183,41.365],[2.172,41.349]]],[[[2.223,41.405],[2.222,41.404],[2.223,41.405],[2.223,41.405]]],[[[2.228,41.409],[2.228,41.408],[2.228,41.41],[2.228,41.409]]],[[[2.981,41.758],[2.981,41.758],[2.981,41.758],[2.981,41.758]]],[[[3.159,42.374],[3.159,42.374],[3.159,42.374],[3.159,42.374]]],[[[3.179,41.868],[3.179,41.868],[3.179,41.868],[3.179,41.868]]],[[[3.179,41.868],[3.179,41.867],[3.179,41.867],[3.179,41.868]]],[[[3.185,41.863],[3.185,41.863],[3.185,41.863],[3.185,41.863]]],[[[3.186,41.863],[3.185,41.863],[3.186,41.863],[3.186,41.863]]],[[[3.186,41.862],[3.186,41.862],[3.186,41.862],[3.186,41.862]]],[[[3.186,41.863],[3.186,41.862],[3.186,41.863],[3.186,41.863]]],[[[3.186,41.863],[3.186,41.862],[3.186,41.863],[3.186,41.863]]],[[[3.186,41.862],[3.186,41.862],[3.186,41.862],[3.186,41.862]]],[[[3.186,41.863],[3.187,41.863],[3.187,41.863],[3.186,41.863]]],[[[3.186,41.863],[3.186,41.863],[3.187,41.863],[3.186,41.863]]],[[[3.187,41.863],[3.187,41.863],[3.187,41.863],[3.187,41.863]]],[[[3.187,41.862],[3.187,41.862],[3.188,41.862],[3.187,41.862]]],[[[3.187,41.863],[3.187,41.863],[3.187,41.863],[3.187,41.863]]],[[[3.187,41.863],[3.187,41.863],[3.187,41.863],[3.187,41.863]]],[[[3.187,41.863],[3.187,41.863],[3.187,41.863],[3.187,41.863]]],[[[3.188,41.862],[3.188,41.862],[3.188,41.862],[3.188,41.862]]],[[[3.188,41.863],[3.188,41.863],[3.188,41.863],[3.188,41.863]]],[[[3.188,41.861],[3.188,41.861],[3.188,41.861],[3.188,41.861]]],[[[3.188,41.862],[3.188,41.862],[3.188,41.862],[3.188,41.862]]],[[[3.188,41.861],[3.188,41.861],[3.188,41.861],[3.188,41.861]]],[[[3.225,42.05],[3.223,42.045],[3.227,42.048],[3.225,42.05]]],[[[3.222,42.052],[3.222,42.052],[3.222,42.052],[3.222,42.052]]],[[[3.227,42.045],[3.225,42.043],[3.227,42.044],[3.227,42.045]]],[[[3.225,42.05],[3.225,42.05],[3.225,42.05],[3.225,42.05]]],[[[3.226,42.042],[3.226,42.042],[3.226,42.042],[3.226,42.042]]],[[[3.227,42.041],[3.227,42.041],[3.227,42.041],[3.227,42.041]]],[[[3.227,42.042],[3.228,42.042],[3.228,42.042],[3.227,42.042]]],[[[3.228,42.042],[3.228,42.041],[3.229,42.042],[3.228,42.042]]]]};
+const CREDITS=[["calcots","Laia from Reus, Catalonia","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Cal%C3%A7ots_3439300065.jpg"],["calcots-2","Laia Solanellas from Reus, Catalonia","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Paret_de_cal%C3%A7ots.jpg"],["calcots-3","Wamito","Domini públic","https://commons.wikimedia.org/wiki/File:Cal%C3%A7ots_01.jpg"],["arros","Consell Comarcal del Baix Empordà","CC BY-SA 2.0","https://commons.wikimedia.org/wiki/File:Arr%C3%B2s_negre_amb_calamars_i_gambes.jpg"],["suquet","Hector Garcia from Barcelona, Catalonia, Spain","CC BY-SA 2.0","https://commons.wikimedia.org/wiki/File:Suquet_de_peix.jpg"],["cargols","No machine-readable author provided. Chixoy assumed (based on copyrigh","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Cargols_a_la_llauna.JPG"],["trinxat","Kronologiko","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Trinxat_de_La_Cerdanya.jpg"],["xato","Van Reubejn","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Xat%C3%B3_de_Calafell.jpg"],["marimuntanya","e_calamar","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Mar_i_muntanya_de_peus_de_porc_i_bogavant.jpg"],["culleretes","Enfo","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:80_Can_Culleretes,_c._Quintana.JPG"],["culleretes-2","Enfo","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:88_Can_Culleretes,_interior,_mural_de_Francesc_Tey.JPG"],["setportes","Tamorlan","CC BY 3.0","https://commons.wikimedia.org/wiki/File:7_Puertas_-_Barcelona_(2010).jpg"],["setportes-2","Xavier Dengra","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Bacall%C3%A0_a_la_llauna_amb_mongetes_del_Ganxet_(Restaurant_7_Portes_de_Barcelona).jpg"],["travi","Enfo","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:62_Can_Travi_Nou,_fa%C3%A7ana_principal.jpg"],["palamos","Kippelboy","CC BY 3.0","https://commons.wikimedia.org/wiki/File:Port_de_Palam%C3%B3s.JPG"],["cadaques","Antonio De Lorenzo, Marina Ventayol","CC BY 2.5","https://commons.wikimedia.org/wiki/File:Cadaqu%C3%A9s_bay_2.JPG"],["lleida","PMRMaeyaert","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Lleida,_La_Seu_Vella-PM_40783.jpg"],["llivia","Medol","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Vista_de_Ll%C3%ADvia_2022.jpg"],["vilanova","Angelina Llop","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Port_i_far_de_Vilanova_i_la_Geltr%C3%BA.jpg"],["fonda-europa","Enfo","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:175_Fonda_Europa_(Granollers),_fa%C3%A7ana_pl._Josep_Barang%C3%A9.jpg"],["fonda-europa-2","Enfo","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:177_Fonda_Europa_(Granollers),_entrada_lateral,_mural_d%27Agn%C3%A8s_Bordas.jpg"],["cova-fumada","Cataleirxs","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:La_Cova_Fumada.jpg"],["estevet","Kippelboy","CC BY 4.0","https://commons.wikimedia.org/wiki/File:Ca_l%27Estevet-_vista_de_la_sala.JPG"],["estevet-2","Kippelboy","CC BY 4.0","https://commons.wikimedia.org/wiki/File:Ca_l%27Estevet-_Bacall%C3%A0_a_la_llauna.JPG"],["escudella","Tamorlan","CC BY 3.0","https://commons.wikimedia.org/wiki/File:Escudella_Catalana_-_Barcelona_(2011).JPG"],["canelons","Cuina de l'Empordà","CC BY-SA 2.0","https://commons.wikimedia.org/wiki/File:Canelons_de_mar_i_muntanya.jpg"],["fricando","Mgclape (talk)","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Fricand%C3%B3.jpg"],["romesco","Guiferna","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Romesco_de_Tarragona_(moixina).jpg"],["serrallo","Jorge Franganillo","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Tarragona_El_Serrallo_(52293894376).jpg"],["encanyissada","Enric","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:14_L%27Encanyissada_i_la_serra_del_Montsi%C3%A0_des_del_Mirador_(Amposta).jpg"],["caracoles","Jordiferrer","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Restaurant_Los_Caracoles_-_antiga_Casa_Bofarull_(carrer_Escudellers).JPG"],["olot","Lluís Marià Vidal i Carreras","Domini públic","https://commons.wikimedia.org/wiki/File:Olot,_vista_des_del_volc%C3%A0_de_Montolivet.jpeg"],["puigcerda","Jordi Gili","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Estany_de_Puigcerd%C3%A0_01.jpg"],["bellver","María Sacristán","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Bellver_de_Cerda%C3%B1a_L%C3%A9rida_(1)_24.jpg"],["lescala","Joandrés","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Port_esportiu,_port_de_l%27Escala.jpg"],["calella","Jorge Franganillo","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Calella_de_Palafrugell_-_53619347398.jpg"],["vic","JopkeB","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Pla%C3%A7a_Major_in_Vic_(Spain)_2012.jpg"],["deltebre","Juan Emilio Prades Bel","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Riu_Ebre_(Deltebre,_Tarragona).jpg"],["rapita","Jordiferrer","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Port_de_Sant_Carles_de_la_R%C3%A0pita_01.JPG"],["valls","Jordiferrer","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Valls_2015_-_40_Pla%C3%A7a_del_Blat.JPG"],["castello","jordi domènech","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Castell%C3%B3_d%27Emp%C3%BAries,_pla%C3%A7a_dels_Homes_-_panoramio.jpg"],["sau","Quico Llach","Domini públic","https://commons.wikimedia.org/wiki/File:PantaDeSau.jpg"],["fageda","Catalaalatac","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:La_Fageda_d%27en_Jord%C3%A0_un_dia_d%27estiuet_de_Sant_Mart%C3%AD.JPG"],["gracia","Alain Rouiller","CC BY-SA 2.0","https://commons.wikimedia.org/wiki/File:Barcelona_Gr%C3%A0cia_093_(8277950946).jpg"]];
+
+const D={
+ calcots:{n:"Calçots amb romesco",img:"calcots",d:"Cebes tendres a la brasa amb salsa romesco. De gener a abril, sobretot al Camp de Tarragona."},
+ arros:{n:"Arròs negre i arrossos",img:"arros",d:"Arròs sec amb tinta de calamar o de peix i marisc, fet en cassola o paella."},
+ suquet:{n:"Suquet de peix",img:"suquet",d:"Guisat mariner de peix de roca i patata, nascut a les barques de la Costa Brava."},
+ cargols:{n:"Cargols a la llauna",img:"cargols",d:"Cargols a la brasa sobre una llauna, amb all-i-oli. El gran plat de Lleida."},
+ trinxat:{n:"Trinxat de la Cerdanya",img:"trinxat",d:"Patata i col d'hivern trinxades i rossejades, amb rosta de cansalada."},
+ xato:{n:"Xató",img:"xato",d:"Escarola amb bacallà, tonyina i anxoves, amb salsa de xató. De novembre a abril, al Garraf i el Penedès."},
+ escudella:{n:"Escudella i carn d'olla",img:"escudella",d:"El gran plat d'hivern: brou amb galets i, a part, la carn d'olla amb la pilota."},
+ canelons:{n:"Canelons",img:"canelons",d:"Pasta farcida de carn rostida i gratinada amb beixamel. El dinar de Sant Esteve."},
+ fricando:{n:"Fricandó",img:"fricando",d:"Vedella guisada a poc a poc amb bolets, sovint moixernons."},
+ romesco:{n:"Romesco de peix",img:"romesco",d:"El guisat de peix dels pescadors del Serrallo de Tarragona, amb salsa de nyores i ametlles."},
+ marimuntanya:{n:"Mar i muntanya",img:"marimuntanya",d:"La barreja empordanesa de carn i marisc, com el pollastre amb llagosta."}
+};
+const R=[
+ {id:"masia-bou",com:"Alt Camp",nom:"Masia Bou",poble:"Valls",adr:"Ctra. de Montblanc",tel:"722 55 78 71",ll:[41.297,1.236],p:["calcots"],img:[["calcots-3","Calçots a la brasa (foto il·lustrativa)"],["calcots","Calçots (foto il·lustrativa)"]],d:"Una de les masies clàssiques de les calçotades de Valls, a la carretera de Montblanc. Ha reobert amb un nou propietari per recuperar la calçotada tradicional."},
+ {id:"cal-ganxo",com:"Alt Camp",nom:"Cal Ganxo",poble:"Masmolets (Valls)",adr:"C. de la Font, 14",tel:"977 60 59 60",ll:[41.276,1.285],p:["calcots"],img:[["calcots","Calçots (foto il·lustrativa)"],["calcots-2","Calçots acabats d'arrencar (foto il·lustrativa)"]],d:"Casa pairal del segle XVIII on només es fan calçotades. La salsa és la recepta familiar de l'àvia Cisqueta, i també la venen per endur."},
+ {id:"can-travi-nou",com:"Barcelonès",nom:"Can Travi Nou",poble:"Barcelona (Horta)",adr:"C. de Jorge Manrique, s/n",tel:"",ll:[41.4335,2.1468],p:["calcots"],img:[["travi","Façana de Can Travi Nou"],["calcots-2","Calçots (foto il·lustrativa)"],["calcots","Calçots a la brasa (foto il·lustrativa)"]],d:"Masia del segle XVII dins de Barcelona, al parc de la Vall d'Hebron, amb jardí. Cuina catalana de mercat i menú de calçotada en temporada."},
+ {id:"can-culleretes",com:"Barcelonès",nom:"Can Culleretes",poble:"Barcelona (Barri Gòtic)",adr:"C. d'en Quintana, 5",tel:"933 17 30 22",ll:[41.3815,2.1738],p:["canelons","escudella"],img:[["culleretes","Rètol de Can Culleretes"],["culleretes-2","Interior, amb murals de Francesc Tey"],["canelons","Canelons (foto il·lustrativa)"]],d:"El restaurant més antic de Barcelona, obert el 1786 i portat per la mateixa família durant generacions. Cuina casolana catalana a tocar de la Rambla."},
+ {id:"7-portes",com:"Barcelonès",nom:"7 Portes",poble:"Barcelona (Pla de Palau)",adr:"Pg. d'Isabel II, 14",tel:"933 19 30 33",ll:[41.3822,2.1834],p:["arros"],img:[["setportes","Façana del 7 Portes"],["setportes-2","Bacallà a la llauna del 7 Portes"],["arros","Arròs negre (foto il·lustrativa)"]],d:"Obert el 1836 sota els porxos d'en Xifré. És famós pels arrossos, com l'arròs parellada i l'arròs negre."},
+ {id:"la-gamba",com:"Baix Empordà",nom:"La Gamba",poble:"Palamós",adr:"Pl. de Sant Pere, 1",tel:"972 31 46 33",ll:[41.8472,3.1295],p:["arros","marimuntanya"],img:[["palamos","Port de Palamós"],["arros","Arròs negre (foto il·lustrativa)"]],d:"Al costat del port de Palamós des dels anys seixanta. Gamba de Palamós, arròs negre i pollastre amb llagosta."},
+ {id:"es-balconet",com:"Alt Empordà",nom:"Es Balconet",poble:"Cadaqués",adr:"Cadaqués",tel:"",ll:[42.288,3.277],p:["suquet"],img:[["cadaques","Badia de Cadaqués"],["suquet","Suquet de peix (foto il·lustrativa)"]],d:"Restaurant de Cadaqués conegut pel suquet tradicional, fet a la manera del poble: tot bullit, sense sofregir abans."},
+ {id:"els-trulls",com:"Segrià",nom:"Els Trulls",poble:"Lleida",adr:"C. de la Palma, 21",tel:"",ll:[41.6165,0.6245],p:["cargols"],img:[["lleida","La Seu Vella de Lleida"],["cargols","Cargols a la llauna (foto il·lustrativa)"]],d:"Cuina lleidatana clàssica al centre de Lleida. Les guies el recomanen sobretot pels cargols."},
+ {id:"la-huerta",com:"Segrià",nom:"La Huerta",poble:"Lleida",adr:"Av. de Tortosa, 7",tel:"",ll:[41.6205,0.6335],p:["cargols"],img:[["cargols","Cargols a la llauna (foto il·lustrativa)"],["lleida","La Seu Vella de Lleida"]],d:"A prop de l'estació de Lleida. Té una carta llarga on destaquen els cargols a la llauna."},
+ {id:"trumfes",com:"Cerdanya",nom:"Trumfes",poble:"Llívia",adr:"Llívia",tel:"",ll:[42.4637,1.9806],p:["trinxat"],img:[["llivia","Vista de Llívia"],["trinxat","Trinxat de la Cerdanya (foto il·lustrativa)"]],d:"A Llívia, el xef Pau Cascón fa el trinxat tradicional amb trumfes i col de la Cerdanya, i també versions pròpies."},
+ {id:"cal-purgat",com:"Garraf",nom:"Cal Purgat",poble:"Vilanova i la Geltrú",adr:"C. de l'Arquebisbe Armanyà, 8",tel:"938 14 21 45",ll:[41.2245,1.7255],p:["xato"],img:[["vilanova","Port de Vilanova i la Geltrú"],["xato","Xató (foto il·lustrativa)"]],d:"A la capital del xató, dins la Ruta del Xató. La temporada va de novembre a abril."},
+ {id:"fonda-europa",com:"Vallès Oriental",nom:"Fonda Europa",poble:"Granollers",adr:"C. d'Anselm Clavé, 1",tel:"938 70 03 12",ll:[41.6077,2.2879],p:["fricando","escudella"],img:[["fonda-europa","Façana de la Fonda Europa"],["fonda-europa-2","Entrada lateral, amb el mural d'Agnès Bordas"],["fricando","Fricandó (foto il·lustrativa)"]],d:"Una de les fondes més antigues de Catalunya, amb orígens el 1771 i portada per la família Parellada. Cuina catalana clàssica. Els dijous de mercat convé reservar."},
+ {id:"ca-lestevet",com:"Barcelonès",nom:"Ca l'Estevet",poble:"Barcelona (Raval)",adr:"C. de Valldonzella, 46",tel:"",ll:[41.3843,2.165],p:["escudella","canelons"],img:[["estevet","El menjador de Ca l'Estevet"],["estevet-2","Bacallà a la llauna de Ca l'Estevet"],["escudella","Escudella (foto il·lustrativa)"]],d:"Casa de menjars del Raval des de finals del segle XIX, amb el nom de Ca l'Estevet des del 1940. A l'hivern fan escudella i carn d'olla al migdia; també canelons i cargols."},
+ {id:"cova-fumada",com:"Barcelonès",nom:"La Cova Fumada",poble:"Barcelona (Barceloneta)",adr:"C. del Baluard, 56",tel:"",ll:[41.3797,2.1893],p:[],img:[["cova-fumada","La Cova Fumada"]],d:"Taverna de la Barceloneta oberta el 1944 per la família Solé, sense rètol a la porta. Diuen que aquí es va inventar la bomba. Obre sobretot al migdia."},
+ {id:"lestany",com:"Montsià",nom:"L'Estany Casa de Fusta",poble:"Amposta (Delta de l'Ebre)",adr:"Llacuna de l'Encanyissada",tel:"977 26 10 26",ll:[40.6566,0.6744],p:["arros"],img:[["encanyissada","L'Encanyissada i la serra del Montsià"],["arros","Arròs negre (foto il·lustrativa)"]],d:"Casa de fusta davant la llacuna de l'Encanyissada, al Parc Natural del Delta de l'Ebre. Arrossos del Delta: arròs negre, fideuà, arròs a la cassola i melós d'ànec."},
+ {id:"botiga-del-mar",com:"Tarragonès",nom:"La Botiga del Mar",poble:"Tarragona (el Serrallo)",adr:"C. de Trafalgar, 31",tel:"",ll:[41.1093,1.2387],p:["romesco"],img:[["serrallo","El barri mariner del Serrallo"],["romesco","Romesco de Tarragona (foto il·lustrativa)"]],d:"Al Serrallo, el barri de pescadors de Tarragona. Recupera la cuina marinera de la ciutat: romesco, bullit de peix, ranxo i peix fregit."},
+ {"id":"casa-felix","com":"Alt Camp","nom":"Casa Fèlix","poble":"Valls","adr":"Ctra. N-240","tel":"","ll":[41.302,1.265],"p":["calcots"],"img":[["valls","Valls (foto de la ciutat)"],["calcots","Calçots (foto il·lustrativa)"]],"d":"Un clàssic de les calçotades de Valls, amb grans menjadors pensats per a colles. Fa més de mig segle que serveix calçots, aproximadament de desembre a març."},
+ {"id":"masia-fontscaldes","com":"Alt Camp","nom":"Masia Fontscaldes","poble":"Valls","adr":"Valls","tel":"977 61 28 36","ll":[41.272,1.228],"p":["calcots"],"img":[["calcots-3","Calçots a la brasa (foto il·lustrativa)"],["valls","Valls (foto de la ciutat)"]],"d":"Antiga masia als afores de Valls especialitzada en menús de calçotada."},
+ {"id":"masia-del-pla","com":"Alt Camp","nom":"Masia del Pla","poble":"Valls","adr":"Valls","tel":"","ll":[41.312,1.244],"p":["calcots"],"img":[["calcots-2","Calçots (foto il·lustrativa)"],["valls","Valls (foto de la ciutat)"]],"d":"Una altra de les masies de calçotades dels voltants de Valls."},
+ {"id":"casa-rius","com":"Baix Ebre","nom":"Casa Rius","poble":"Deltebre","adr":"Deltebre","tel":"","ll":[40.719,0.71],"p":["arros"],"img":[["deltebre","El riu Ebre a Deltebre"],["arros","Arròs (foto il·lustrativa)"]],"d":"Restaurant familiar del Delta: arrossos, navalles i ostrons del Delta."},
+ {"id":"raco-del-riu","com":"Montsià","nom":"Racó del Riu","poble":"Sant Jaume d'Enveja","adr":"Sant Jaume d'Enveja","tel":"","ll":[40.708,0.727],"p":["arros"],"img":[["deltebre","El riu Ebre (foto de la zona)"],["arros","Arròs (foto il·lustrativa)"]],"d":"Al peu del pont Lo Passador. El plat més demanat és l'arròs de cloïsses i llagostins."},
+ {"id":"delta-hotel","com":"Baix Ebre","nom":"Delta Hotel","poble":"Deltebre","adr":"Deltebre","tel":"","ll":[40.705,0.76],"p":["arros"],"img":[["encanyissada","El Delta de l'Ebre (foto de la zona)"],["arros","Arròs negre (foto il·lustrativa)"]],"d":"Té vuit arrossos fixos a la carta, entre ells l'arròs negre i l'arrossejat del Delta."},
+ {"id":"bon-marisc","com":"Montsià","nom":"Bon Marisc","poble":"la Ràpita","adr":"la Ràpita","tel":"","ll":[40.618,0.593],"p":["arros"],"img":[["rapita","El port de la Ràpita"],["arros","Arròs (foto il·lustrativa)"]],"d":"A la Ràpita, conegut pel seu arròs de sèpia i carxofa, fet amb humilitat i sense pretensions."},
+ {"id":"juanito","com":"Montsià","nom":"Restaurant Juanito","poble":"la Ràpita","adr":"la Ràpita","tel":"","ll":[40.6135,0.597],"p":["arros"],"img":[["rapita","El port de la Ràpita"],["arros","Arròs (foto il·lustrativa)"]],"d":"Davant del passeig marítim de la Ràpita. Arrossos, marisc i peix de la llotja."},
+ {"id":"algadir","com":"Montsià","nom":"L'Algadir del Delta","poble":"Amposta (Poble Nou del Delta)","adr":"Amposta (Poble Nou del Delta)","tel":"","ll":[40.677,0.818],"p":[],"img":[["encanyissada","El Delta de l'Ebre (foto de la zona)"]],"d":"Cuina tradicional i creativa del Delta, recomanada per la guia Michelin."},
+ {"id":"los-caracoles","com":"Barcelonès","nom":"Los Caracoles","poble":"Barcelona (Barri Gòtic)","adr":"C. dels Escudellers, 14","tel":"","ll":[41.3798,2.1765],"p":["cargols"],"img":[["caracoles","Los Caracoles"],["cargols","Cargols (foto il·lustrativa)"]],"d":"Obert el 1835 i portat encara per la família Bofarull. Els cargols van ser el plat estrella i, el 1915, els clients ja li deien Los Caracoles."},
+ {"id":"terra-escudella","com":"Barcelonès","nom":"Terra d'Escudella","poble":"Barcelona (Sants)","adr":"Barcelona (Sants)","tel":"","ll":[41.375,2.135],"p":["escudella"],"img":[["escudella","Escudella (foto il·lustrativa)"]],"d":"A Sants, amb el nom posat en honor de l'escudella. Va néixer amb la idea de preservar la cuina de Barcelona."},
+ {"id":"casa-delfin","com":"Barcelonès","nom":"Casa Delfín","poble":"Barcelona (el Born)","adr":"Barcelona (el Born)","tel":"","ll":[41.3855,2.183],"p":["cargols"],"img":[["cargols","Cargols (foto il·lustrativa)"]],"d":"Al Born. Entre els seus plats hi ha els cargols, l'escalivada i els espinacs amb panses i pinyons."},
+ {"id":"la-pubilla","com":"Barcelonès","nom":"La Pubilla","poble":"Barcelona (Gràcia)","adr":"Barcelona (Gràcia)","tel":"","ll":[41.4025,2.1565],"p":["marimuntanya"],"img":[["gracia","Gràcia (foto del barri)"],["marimuntanya","Mar i muntanya (foto il·lustrativa)"]],"d":"A Gràcia, manté la tradició del mar i muntanya, amb combinacions com peus de porc i pop."},
+ {"id":"picot-negre","com":"Cerdanya","nom":"Picot Negre","poble":"Bellver de Cerdanya","adr":"Bellver de Cerdanya","tel":"","ll":[42.37,1.776],"p":["trinxat"],"img":[["bellver","Bellver de Cerdanya"],["trinxat","Trinxat (foto il·lustrativa)"]],"d":"Cuina tradicional catalana a Bellver. El trinxat és un dels seus bàsics."},
+ {"id":"ca-la-nuria","com":"Cerdanya","nom":"Ca la Núria","poble":"Bellver de Cerdanya","adr":"Bellver de Cerdanya","tel":"","ll":[42.3725,1.781],"p":[],"img":[["bellver","Bellver de Cerdanya"]],"d":"Cuina tradicional catalana amb un toc contemporani i preus assequibles."},
+ {"id":"el-graner","com":"Cerdanya","nom":"El Graner","poble":"Puigcerdà","adr":"Puigcerdà","tel":"","ll":[42.432,1.928],"p":["trinxat"],"img":[["puigcerda","Puigcerdà"],["trinxat","Trinxat (foto il·lustrativa)"]],"d":"Restaurant de cuina tradicional de Puigcerdà, citat entre els llocs on menjar trinxat."},
+ {"id":"cal-quico","com":"Cerdanya","nom":"Cal Quico","poble":"Puigcerdà","adr":"Puigcerdà","tel":"","ll":[42.4305,1.925],"p":["trinxat"],"img":[["trinxat","Trinxat (foto il·lustrativa)"],["puigcerda","Puigcerdà"]],"d":"Parada obligada per a qui busca trinxat de tota la vida."},
+ {"id":"taverna-call","com":"Cerdanya","nom":"Taverna del Call","poble":"Puigcerdà","adr":"Puigcerdà","tel":"","ll":[42.4318,1.931],"p":["trinxat"],"img":[["puigcerda","Puigcerdà"],["trinxat","Trinxat (foto il·lustrativa)"]],"d":"Un altre dels llocs de Puigcerdà on menjar trinxat."},
+ {"id":"la-moixina","com":"Garrotxa","nom":"La Moixina","poble":"Olot","adr":"Olot","tel":"","ll":[42.19,2.497],"p":[],"img":[["olot","Olot"]],"d":"Un clàssic d'Olot en un espai natural. Cuina catalana tradicional actualitzada, amb producte local i vinculada al grup Cuina Volcànica."},
+ {"id":"quinta-justa","com":"Garrotxa","nom":"La Quinta Justa","poble":"Olot","adr":"Olot","tel":"","ll":[42.181,2.49],"p":[],"img":[["olot","Olot"]],"d":"Restaurant familiar al centre d'Olot, portat per la família Parerols des de fa més de quatre dècades. Cuina casolana catalana, sense modes."},
+ {"id":"la-deu","com":"Garrotxa","nom":"La Deu","poble":"Olot","adr":"Olot","tel":"","ll":[42.17,2.484],"p":[],"img":[["olot","Olot"]],"d":"El restaurant més lligat a l'origen de les patates d'Olot, el plat que cal tastar a la Garrotxa."},
+ {"id":"hostal-ossos","com":"Garrotxa","nom":"Hostal dels Ossos","poble":"La Fageda d'en Jordà","adr":"La Fageda d'en Jordà","tel":"","ll":[42.153,2.517],"p":[],"img":[["fageda","La Fageda d'en Jordà"]],"d":"Cuina tradicional al costat de la Fageda d'en Jordà."},
+ {"id":"emporium","com":"Alt Empordà","nom":"Empòrium","poble":"Castelló d'Empúries","adr":"Castelló d'Empúries","tel":"","ll":[42.257,3.074],"p":[],"img":[["castello","Castelló d'Empúries"]],"d":"Cuina tradicional de l'Empordà feta contemporània, amb producte de la comarca, sobretot ecològic."},
+ {"id":"myriam","com":"Alt Empordà","nom":"Myriam","poble":"L'Escala","adr":"L'Escala","tel":"","ll":[42.123,3.13],"p":["suquet"],"img":[["lescala","L'Escala"],["suquet","Suquet (foto il·lustrativa)"]],"d":"Un clàssic de l'Escala de fa anys. El suquet de peix és un plat molt típic de la casa."},
+ {"id":"el-roser","com":"Alt Empordà","nom":"El Roser","poble":"L'Escala","adr":"L'Escala","tel":"","ll":[42.1255,3.135],"p":[],"img":[["lescala","L'Escala"]],"d":"Damunt de la badia, al nucli antic de l'Escala. Cuina centrada en el peix fresc."},
+ {"id":"moli-escala","com":"Alt Empordà","nom":"El Molí de l'Escala","poble":"L'Escala","adr":"L'Escala","tel":"","ll":[42.115,3.123],"p":[],"img":[["lescala","L'Escala"]],"d":"Plats catalans amb producte de temporada, sobretot peix i verdures."},
+ {"id":"sa-jambina","com":"Baix Empordà","nom":"Sa Jambina","poble":"Calella de Palafrugell","adr":"Calella de Palafrugell","tel":"","ll":[41.888,3.181],"p":["arros"],"img":[["calella","Calella de Palafrugell"],["arros","Arròs (foto il·lustrativa)"]],"d":"Restaurant familiar on manen el peix i els arrossos."},
+ {"id":"tragamar","com":"Baix Empordà","nom":"Tragamar","poble":"Calella de Palafrugell","adr":"Calella de Palafrugell","tel":"","ll":[41.8868,3.1865],"p":[],"img":[["calella","Calella de Palafrugell"]],"d":"Al passeig de Calella. Recomanen l'escalivada amb anxoves de la zona."},
+ {"id":"xalet-suis","com":"Segrià","nom":"Xalet Suís","poble":"Lleida","adr":"Lleida","tel":"","ll":[41.621,0.615],"p":["cargols"],"img":[["cargols","Cargols a la llauna (foto il·lustrativa)"],["lleida","Lleida"]],"d":"Petit i còmode, a la part alta de Lleida. Els cargols a la llauna amb all-i-oli i vinagreta tenen bona fama."},
+ {"id":"celler-roser","com":"Segrià","nom":"El Celler del Roser","poble":"Lleida","adr":"Lleida","tel":"","ll":[41.6155,0.626],"p":["cargols","arros"],"img":[["lleida","Lleida"],["cargols","Cargols (foto il·lustrativa)"]],"d":"Dins d'un antic convent del segle XIII, avui hotel. Cuina tradicional catalana, amb cargols a la llauna i arròs negre."},
+ {"id":"granja-sant-francesc","com":"Garraf","nom":"Granja Sant Francesc","poble":"Vilanova i la Geltrú","adr":"Vilanova i la Geltrú","tel":"","ll":[41.23,1.72],"p":["xato"],"img":[["xato","Xató (foto il·lustrativa)"],["vilanova","Vilanova i la Geltrú"]],"d":"Citada entre les millors xatonades del Garraf. La temporada del xató va de novembre a abril."},
+ {"id":"fussimanya","com":"Osona","nom":"Fussimanya","poble":"Tavèrnoles","adr":"Tavèrnoles","tel":"","ll":[41.957,2.33],"p":[],"img":[["sau","La vall de Sau (foto de la zona)"]],"d":"Masia a la vall de Sau-Collsacabra oberta el 1971 per Rossend Viladecàs i Dolors Pascual, amb obrador propi d'embotits d'Osona."},
+ {"id":"celler-miquel","com":"Osona","nom":"El Celler d'en Miquel","poble":"Vic","adr":"Vic","tel":"","ll":[41.93,2.254],"p":["cargols"],"img":[["vic","Vic"],["cargols","Cargols (foto il·lustrativa)"]],"d":"Lloc de tota la vida: faves a la catalana, peus de porc amb cargols i bacallà confitat amb bolets."},
+ {"id":"can-pairot","com":"Osona","nom":"Can Pairot","poble":"Calldetenes","adr":"Calldetenes","tel":"","ll":[41.925,2.284],"p":[],"img":[["vic","Vic (foto de la zona)"]],"d":"Antiga masia convertida a principis dels noranta en restaurant de cuina catalana popular."},
+ {"id":"parador-vic","com":"Osona","nom":"Parador de Vic-Sau","poble":"Vic (pantà de Sau)","adr":"Vic (pantà de Sau)","tel":"","ll":[41.976,2.37],"p":[],"img":[["sau","El pantà de Sau"]],"d":"Cuina catalana d'Osona amb vistes al pantà de Sau. Destaquen els embotits de la comarca, com la llonganissa de Vic."}
+];
+const HAVE=["arros","bellver","cadaques","calcots-2","calcots-3","calcots","calella","canelons","caracoles","cargols","castello","cova-fumada","culleretes-2","culleretes","deltebre","encanyissada","escudella","estevet-2","estevet","fageda","fonda-europa-2","fonda-europa","fricando","gracia","lescala","lleida","llivia","marimuntanya","olot","palamos","puigcerda","rapita","romesco","sau","serrallo","setportes-2","setportes","suquet","travi","trinxat","valls","vic","vilanova","xato"];R.forEach(r=>{r.img=r.img.filter(([k])=>HAVE.includes(k));if(!r.img.length)r.img=[[D[r.p[0]||"calcots"].img,"Foto il·lustrativa"]]});
+/* Ressenyes d'EXEMPLE: inventades per a la demo, sempre etiquetades com a tals a la pantalla. */
+const TXT={calcots:["Calçotada de les de tota la vida. La salsa, molt bona.","Els calçots arriben ben cremats, embolicats en paper de diari, com ha de ser. Després, carn a la brasa i postres.","Vam anar-hi una colla de deu un dissabte de febrer. Calçots tendres i una salsa que lliga molt bé.","Bona calçotada. El romesco potser una mica massa picant per al meu gust, però els calçots, perfectes.","Primer cop que la meva parella feia una calçotada i ha quedat enamorada. Pitet inclòs!","Calçots molt ben fets. La carn de després, correcta."],
+ arros:["L'arròs negre, al punt i amb molt de gust.","Arròs ben sec i amb socarrat. El all-i-oli fet a casa.","Vam demanar l'arròs de la casa per a quatre i no en va quedar ni un gra.","Molt bon arròs, potser una mica salat. El peix de primer, fresquíssim.","Dinar de diumenge amb els avis. Arròs de cassola boníssim i servei atent.","Arròs mariner amb gust de mar de veritat. Es nota el bon brou."],
+ suquet:["El suquet té gust de mar de veritat.","Suquet de rap i patata, senzill i molt saborós. Per sucar-hi pa.","Ens el van recomanar i encertadíssim. Peix del dia i una salsa espessa i bona.","Bon suquet, tot i que l'esperava amb més peix.","Després d'un matí de caiac, aquest suquet ens va tornar a la vida."],
+ cargols:["Cargols a la llauna amb un all-i-oli boníssim.","Ració generosa de cargols ben salats, amb all-i-oli i vinagreta. Lleida en estat pur.","Per als que no en són fans: proveu-los aquí. M'han convençut.","Els cargols, bons. Potser una mica secs, però el all-i-oli ho arregla.","Vam demanar cargols per picar i acabem repetint ració."],
+ trinxat:["Trinxat amb rosta, ideal després d'un dia a la neu.","El trinxat ben rossejat per fora, com el feia la meva àvia.","Plat humil i perfecte. La cansalada, cruixent.","Bon trinxat, però vaig trobar a faltar una mica més de col.","Després d'esquiar, un trinxat i un plat de muntanya. Res més a dir."],
+ xato:["La salsa de xató molt ben equilibrada.","Xatonada completa amb truites i botifarra. Vam sortir rodant.","Escarola fresca, bacallà ben dessalat i una salsa amb gust d'ametlla torrada.","El xató està bé, però la salsa per mi era massa suau.","Temporada de xató complerta. Bon ambient i molta gent del poble."],
+ marimuntanya:["El mar i muntanya, una delícia.","Peus de porc amb gambes: sona estrany i és boníssim.","Plat contundent i ben fet. Ideal per a un dia de fred.","Bona combinació, tot i que la ració era petita."],
+ escudella:["Escudella de les que escalfen. La pilota, boníssima.","Primer el brou amb galets i després la carn d'olla. Com a casa per Nadal.","Plat de cullera de veritat. Vam sortir amb ganes de fer la migdiada.","Bon brou, potser li faltava una mica de sal."],
+ canelons:["Canelons casolans amb la beixamel ben gratinada.","Els canelons, com els de l'àvia el dia de Sant Esteve.","Farciment amb molt de gust i beixamel lleugera. Repetiria.","Bons canelons, tot i que una mica freds pel mig."],
+ fricando:["Fricandó tendre i amb una salsa molt bona.","El fricandó amb moixernons és el plat que fa venir aquí. Molt recomanable.","Carn que es desfà i una salsa per sucar-hi pa fins al final.","Correcte, però n'he menjat de més melosos."],
+ romesco:["Romesco amb el gust de Tarragona de sempre.","Romesco de peix ben lligat, amb el punt de nyora. Molt de port.","Ens van explicar la història del plat mentre el servien. Bonic i bo.","Bon romesco, una mica fort per al meu gust."],
+ mig:["Correcte. Esperava una mica més de gust, però és qüestió de gustos.","Bé, sense més. Potser hi vam anar en un mal dia.","Està bé, tot i que n'he menjat de millors.","El menjar bé, però el dia que hi vam anar hi havia molta gent i vam esperar."],
+ altre:["Cuina casolana catalana de la bona. Tornarem.","Lloc amb molta història i el menjar a l'altura.","Bon menjar i tracte proper.","Menú del dia molt complet. Postres casolanes.","Vam anar-hi per celebrar un aniversari i ens van tractar molt bé.","Plats de tota la vida ben fets, sense complicacions.","Ambient de casa de menjars de sempre. Ens va agradar molt."]};
+const EXTRA=["","",""," Recomano reservar."," Tornarem segur."," Relació qualitat-preu correcta."," Hi vam anar un diumenge amb la família."," El servei, molt amable."," Les postres també valen la pena."," Bon vi de la zona."," Una mica car, però val la pena."];
+const NOMS=["Marta R.","Jordi P.","Núria C.","Pere S.","Laia G.","Arnau V.","Montse F.","Xavi T.","Clara B.","Pau M.","Anna L.","Joan E.","Rosa M.","Marc B.","Júlia F.","Oriol S.","Neus P.","Albert G.","Carme V.","Sergi R.","Mireia T.","Quim L.","Elena D.","Toni C."];
+const SEED={};{let z=7;const rnd=()=>(z=(z*9301+49297)%233280)/233280;
+ R.forEach((r,i)=>{const ks=r.p.length?r.p:["altre"];const n=2+Math.floor(rnd()*8);const base=3.6+rnd()*1.3;
+  const used=new Set();SEED[r.id]=Array.from({length:n},(_,j)=>{const k=ks[j%ks.length];let pt=Math.round(base+(rnd()-.5)*1.6);pt=Math.max(3,Math.min(5,pt));const pool=pt===3?TXT.mig:TXT[k];let ix=Math.floor(rnd()*pool.length),g=0;while(used.has(pool[ix])&&g++<pool.length)ix=(ix+1)%pool.length;used.add(pool[ix]);let ex=EXTRA[Math.floor(rnd()*EXTRA.length)];if(ex&&used.has(ex))ex="";if(ex)used.add(ex);const tx=pool[ix]+ex;
+   return{ex:true,local:rnd()<.45,r:r.id,nom:NOMS[Math.floor(rnd()*NOMS.length)],punts:pt,plats:[k],text:tx,t:Date.UTC(2026,10,28)-Math.floor(rnd()*200)*864e5}})})}
+const CITIES=[["Barcelona",41.39,2.17],["Girona",41.98,2.82],["Lleida",41.61,0.62],["Tarragona",41.12,1.25],["Vic",41.93,2.25],["Tortosa",40.81,0.52],["Puigcerdà",42.43,1.93],["Olot",42.18,2.49],["Figueres",42.27,2.96],["Valls",41.29,1.25],["Manresa",41.73,1.82],["Amposta",40.71,0.58],["Vilanova",41.22,1.73]];
+
+const $=s=>document.querySelector(s);
+const app=$("#app"),layer=$("#layer");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const src=k=>`${k}.jpg`;
+const mapsUrl=r=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.nom+", "+r.adr+", "+r.poble);
+const MAPS_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="mp"><path d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.3 7.5 13.5 7.5 13.5s7.5-8.2 7.5-13.5A7.5 7.5 0 0 0 12 1.5z"/></clipPath></defs><g clip-path="url(#mp)"><rect width="24" height="24" fill="#34A853"/><path d="M0 0h24v9.5L4 15 0 13z" fill="#EA4335"/><path d="M0 0h9l-4.5 14L0 15z" fill="#4285F4"/><path d="M14 9.5 24 6v8l-8 1z" fill="#FBBC04"/></g><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>';
+
+/* ---------- dades: ressenyes i altes ---------- */
+let db=null,unsub=null;
+const LS="taulacat-ressenyes";
+const localRev=()=>{try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return[]}};
+const saveLocal=(k,v)=>{try{const a=JSON.parse(localStorage.getItem(k)||"[]");a.push(v);localStorage.setItem(k,JSON.stringify(a))}catch(e){}};
+let shared={};
+(async()=>{try{db=window.claude&&await window.claude.use("db")}catch(e){db=null}if(db)watch()})();
+let allSub=null;function watch(){if(allSub||!db)return;try{allSub=db.collection("ressenyes").onSnapshot(s=>{shared={};s.docs.forEach(d=>{const x=d.data();if(x&&x.r)(shared[x.r]=shared[x.r]||[]).push(x)});const h=location.hash;if(h.startsWith("#r-"))drawRevs(h.slice(3));drawList()},()=>{})}catch(e){}}
+function revsOf(id){return[...(shared[id]||[]),...localRev().filter(x=>x.r===id),...(SEED[id]||[])].sort((a,b)=>(b.t||0)-(a.t||0))}
+function avgOf(id){const a=revsOf(id);return a.length?a.reduce((s,x)=>s+(+x.punts||0),0)/a.length:0}
+const starTxt=v=>"★".repeat(Math.round(v))+"☆".repeat(5-Math.round(v));
+const fmt=v=>v.toFixed(1).replace(".",",");
+
+/* ---------- vistes ---------- */
+function home(){
+ return `<section class="hero"><div class="wrap hero-in"><div>
+ <h1>El plat de veritat, al lloc adequat.</h1><p>Tria què vols menjar i et diem on fan la versió de tota la vida. Només cuina catalana.</p>
+ <a class="btn" href="#cerca">Què vols menjar?</a></div>
+ <div class="ill" role="img" aria-label="Dibuix d'una taula catalana: cassola d'arròs negre amb gambes, calçots sobre una teula, romesco, porró de vi i pa amb tomàquet"><svg viewBox="0 0 600 470" xmlns="http://www.w3.org/2000/svg">
+<circle cx="300" cy="225" r="205" fill="#E8B23A" opacity=".38"/>
+<rect x="0" y="350" width="600" height="120" fill="#fffaf2"/>
+<g stroke="#fffaf2" stroke-width="2"><path d="M0 470L14 446L28 470z" fill="#E8B23A"/><path d="M14 446L28 470L42 446z" fill="#5C6B3A"/><path d="M28 470L42 446L56 470z" fill="#A3462D"/><path d="M42 446L56 470L70 446z" fill="#1F4E8C"/><path d="M56 470L70 446L84 470z" fill="#5C6B3A"/><path d="M70 446L84 470L98 446z" fill="#cf6b45"/><path d="M84 470L98 446L112 470z" fill="#1F4E8C"/><path d="M98 446L112 470L126 446z" fill="#E8B23A"/><path d="M112 470L126 446L140 470z" fill="#cf6b45"/><path d="M126 446L140 470L154 446z" fill="#A3462D"/><path d="M140 470L154 446L168 470z" fill="#E8B23A"/><path d="M154 446L168 470L182 446z" fill="#5C6B3A"/><path d="M168 470L182 446L196 470z" fill="#A3462D"/><path d="M182 446L196 470L210 446z" fill="#1F4E8C"/><path d="M196 470L210 446L224 470z" fill="#5C6B3A"/><path d="M210 446L224 470L238 446z" fill="#cf6b45"/><path d="M224 470L238 446L252 470z" fill="#1F4E8C"/><path d="M238 446L252 470L266 446z" fill="#E8B23A"/><path d="M252 470L266 446L280 470z" fill="#cf6b45"/><path d="M266 446L280 470L294 446z" fill="#A3462D"/><path d="M280 470L294 446L308 470z" fill="#E8B23A"/><path d="M294 446L308 470L322 446z" fill="#5C6B3A"/><path d="M308 470L322 446L336 470z" fill="#A3462D"/><path d="M322 446L336 470L350 446z" fill="#1F4E8C"/><path d="M336 470L350 446L364 470z" fill="#5C6B3A"/><path d="M350 446L364 470L378 446z" fill="#cf6b45"/><path d="M364 470L378 446L392 470z" fill="#1F4E8C"/><path d="M378 446L392 470L406 446z" fill="#E8B23A"/><path d="M392 470L406 446L420 470z" fill="#cf6b45"/><path d="M406 446L420 470L434 446z" fill="#A3462D"/><path d="M420 470L434 446L448 470z" fill="#E8B23A"/><path d="M434 446L448 470L462 446z" fill="#5C6B3A"/><path d="M448 470L462 446L476 470z" fill="#A3462D"/><path d="M462 446L476 470L490 446z" fill="#1F4E8C"/><path d="M476 470L490 446L504 470z" fill="#5C6B3A"/><path d="M490 446L504 470L518 446z" fill="#cf6b45"/><path d="M504 470L518 446L532 470z" fill="#1F4E8C"/><path d="M518 446L532 470L546 446z" fill="#E8B23A"/><path d="M532 470L546 446L560 470z" fill="#cf6b45"/><path d="M546 446L560 470L574 446z" fill="#A3462D"/><path d="M560 470L574 446L588 470z" fill="#E8B23A"/><path d="M574 446L588 470L602 446z" fill="#5C6B3A"/><path d="M588 470L602 446L616 470z" fill="#A3462D"/><path d="M602 446L616 470L630 446z" fill="#1F4E8C"/></g>
+<g fill="#000" opacity=".08"><ellipse cx="250" cy="362" rx="112" ry="9"/><ellipse cx="470" cy="361" rx="50" ry="7"/><ellipse cx="120" cy="362" rx="30" ry="5"/><ellipse cx="362" cy="362" rx="18" ry="4"/></g>
+<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M212 248q-12 -16 0 -32t0 -32"/><path d="M250 240q-12 -16 0 -32t0 -32"/><path d="M288 248q-12 -16 0 -32t0 -32"/></g>
+<ellipse cx="148" cy="292" rx="15" ry="7" fill="#8a3a24"/><ellipse cx="352" cy="292" rx="15" ry="7" fill="#8a3a24"/>
+<path d="M152 288C152 340 185 362 250 362C315 362 348 340 348 288Z" fill="#A3462D"/>
+<path d="M162 314C185 338 315 338 338 314" stroke="#c45a37" stroke-width="6" fill="none"/>
+<ellipse cx="250" cy="288" rx="100" ry="24" fill="#8a3a24"/>
+<ellipse cx="250" cy="290" rx="88" ry="18" fill="#2B2522"/>
+<g transform="translate(196 292) rotate(-8)"><path d="M0 0q8 -14 26 -10q8 2 10 10q-10 -4 -16 0q-8 4 -20 0z" fill="#e0603a"/><path d="M8 -6l2 6M15 -9l1 7M22 -9l0 7" stroke="#b8432a" stroke-width="1.5"/><path d="M2 -2q-14 -12 -26 -10" stroke="#e0603a" stroke-width="1.3" fill="none"/></g><g transform="translate(238 282) rotate(6)"><path d="M0 0q8 -14 26 -10q8 2 10 10q-10 -4 -16 0q-8 4 -20 0z" fill="#e0603a"/><path d="M8 -6l2 6M15 -9l1 7M22 -9l0 7" stroke="#b8432a" stroke-width="1.5"/><path d="M2 -2q-14 -12 -26 -10" stroke="#e0603a" stroke-width="1.3" fill="none"/></g><g transform="translate(270 298) rotate(-14)"><path d="M0 0q8 -14 26 -10q8 2 10 10q-10 -4 -16 0q-8 4 -20 0z" fill="#e0603a"/><path d="M8 -6l2 6M15 -9l1 7M22 -9l0 7" stroke="#b8432a" stroke-width="1.5"/><path d="M2 -2q-14 -12 -26 -10" stroke="#e0603a" stroke-width="1.3" fill="none"/></g>
+<path d="M294 288a13 8 0 0 1 26 0z" fill="#f4d35e" stroke="#E8B23A" stroke-width="2"/>
+<ellipse cx="226" cy="300" rx="9" ry="4" fill="#fff5dc"/>
+<g><path d="M106 360q-8 -22 14 -30q22 8 14 30z" fill="#f6eedd" stroke="#d6c9b6" stroke-width="2"/><path d="M120 330v30M112 334q-4 14 0 26M128 334q4 14 0 26" stroke="#d6c9b6" stroke-width="1.5" fill="none"/><path d="M120 330q-2 -10 3 -16" stroke="#b9a98a" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+<g><circle cx="362" cy="345" r="18" fill="#d2452f"/><path d="M362 328l-6 -4M362 328l6 -4M362 328l0 -7M362 328l-7 2M362 328l7 2" stroke="#5C6B3A" stroke-width="3" stroke-linecap="round"/><path d="M352 340q2 -6 7 -8" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/></g>
+<path d="M430 360Q418 330 440 300Q452 285 456 262L456 200Q456 192 464 192L476 192Q484 192 484 200L484 262Q488 285 500 300Q522 330 510 360Z" fill="#fff" fill-opacity=".55" stroke="#2B2522" stroke-width="3"/>
+<path d="M427 320L513 320Q518 334 512 357L430 357Q423 334 427 320Z" fill="#7b2433"/>
+<path d="M494 296L560 178L567 183L503 305Z" fill="#fff" fill-opacity=".6" stroke="#2B2522" stroke-width="2.5" stroke-linejoin="round"/>
+<ellipse cx="470" cy="192" rx="15" ry="5" fill="#fff" stroke="#2B2522" stroke-width="2.5"/>
+<path d="M441 334Q438 314 449 300" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+<rect x="40" y="404" width="292" height="30" rx="15" fill="#cf6b45"/><rect x="48" y="404" width="276" height="13" rx="6.5" fill="#A3462D"/>
+<g stroke-linecap="round"><path d="M92 398L58 384M92 398L54 400M92 398L62 412" stroke="#5C6B3A" stroke-width="5"/><path d="M92 398L300 398" stroke="#2B2522" stroke-width="10"/><path d="M278 398L300 398" stroke="#EDE6D3" stroke-width="7"/><path d="M303 398l8 -4M303 398l9 1M303 398l7 5" stroke="#b9a98a" stroke-width="1.5"/></g><g stroke-linecap="round"><path d="M80 408L46 394M80 408L42 410M80 408L50 422" stroke="#5C6B3A" stroke-width="5"/><path d="M80 408L312 408" stroke="#2B2522" stroke-width="10"/><path d="M290 408L312 408" stroke="#EDE6D3" stroke-width="7"/><path d="M315 408l8 -4M315 408l9 1M315 408l7 5" stroke="#b9a98a" stroke-width="1.5"/></g><g stroke-linecap="round"><path d="M106 402L72 388M106 402L68 404M106 402L76 416" stroke="#5C6B3A" stroke-width="5"/><path d="M106 402L292 402" stroke="#2B2522" stroke-width="10"/><path d="M270 402L292 402" stroke="#EDE6D3" stroke-width="7"/><path d="M295 402l8 -4M295 402l9 1M295 402l7 5" stroke="#b9a98a" stroke-width="1.5"/></g><g stroke-linecap="round"><path d="M98 412L64 398M98 412L60 414M98 412L68 426" stroke="#5C6B3A" stroke-width="5"/><path d="M98 412L306 412" stroke="#2B2522" stroke-width="10"/><path d="M284 412L306 412" stroke="#EDE6D3" stroke-width="7"/><path d="M309 412l8 -4M309 412l9 1M309 412l7 5" stroke="#b9a98a" stroke-width="1.5"/></g>
+<path d="M350 394Q352 432 395 434Q438 432 440 394Z" fill="#1F4E8C"/>
+<path d="M360 409l7 7l7 -7l7 7l7 -7l7 7l7 -7l7 7l7 -7l7 7l7 -7" stroke="#F7F2EA" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+<ellipse cx="395" cy="394" rx="45" ry="9" fill="#173d70"/><ellipse cx="395" cy="394" rx="39" ry="6.5" fill="#c2502a"/>
+<g fill="#f1d9b0"><circle cx="384" cy="393" r="2"/><circle cx="398" cy="396" r="2"/><circle cx="408" cy="392" r="2"/></g>
+<path d="M470 400Q470 390 482 390L560 388Q575 388 575 402L574 424Q573 433 560 433L484 433Q470 433 470 422Z" fill="#E8C08A" stroke="#B07A3A" stroke-width="4"/>
+<g fill="#d2452f" opacity=".6"><ellipse cx="500" cy="404" rx="14" ry="6"/><ellipse cx="540" cy="414" rx="18" ry="7"/><ellipse cx="516" cy="422" rx="10" ry="4"/></g>
+<g fill="#fff"><circle cx="492" cy="414" r="1.5"/><circle cx="528" cy="402" r="1.5"/><circle cx="552" cy="424" r="1.5"/></g>
+</svg></div></div></section>
+ <section class="wrap band"><h2>Tria un plat</h2><div class="dishes">${Object.keys(D).map(k=>`<a class="dish" href="#cerca-${k}"><img src="${src(D[k].img)}" alt="${D[k].n}" loading="lazy"><span>${D[k].n}</span></a>`).join("")}</div></section>
+ <section class="wrap" style="padding-bottom:40px"><h2>Restaurants</h2><p class="mute" style="margin-top:-4px">Els més ben valorats ara mateix.</p><div class="rests">${R.map(r=>({r,a:avgOf(r.id),n:revsOf(r.id).length})).sort((x,y)=>y.a-x.a||y.n-x.n).slice(0,12).map(({r,a,n})=>`<a class="rc" href="#r-${r.id}"><img src="${src(r.img[0][0])}" alt="${esc(r.img[0][1])}" loading="lazy"><div><b>${r.nom} <span class="rt"><span class="st">★</span> ${fmt(a)} <span class="mute">(${n})</span></span></b><span class="mute">${r.poble}</span></div></a>`).join("")}</div><p style="margin-top:18px"><a class="btn light" href="#cerca" data-golist="1">Veure els ${R.length} restaurants</a></p></section>
+ <section class="band" style="background:var(--paper2)"><div class="wrap"><h2>Tens un restaurant de cuina catalana?</h2><p style="max-width:34em">Sense comissions. Omple un formulari i el nostre equip el revisarà a mà.</p><a class="btn" href="#restaurant">Vull sortir a TaulaCat</a></div></section>`}
+
+let map=null,markers={},cur="",selId="",q="",com="";
+const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const COMS=[...new Set(R.map(r=>r.com))].sort((a,b)=>a.localeCompare(b,"ca"));
+function vis(){const nq=norm(q);return R.filter(r=>(!cur||r.p.includes(cur))&&(!com||r.com===com)&&(!nq||norm([r.nom,r.poble,r.com,...r.p.map(k=>D[k].n)].join(" ")).includes(nq)))}
+function search(dish){cur=dish||"";q="";
+ return `<section class="wrap band"><form class="sbox" id="sboxf" role="search"><label for="sq" class="vh">Cerca un plat, un restaurant o un poble</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="sq" type="search" autocomplete="off" placeholder="Et ve de gust alguna cosa? Prova «fricando»"></form><p class="small mute" id="sinfo" aria-live="polite"></p>
+ <p class="step-t">Pas 1</p><h2>Quin plat vols?</h2>
+ <div class="dishes" id="dsel">${Object.keys(D).map(k=>`<button class="dish ${k===cur?"on":""}" data-dish="${k}" aria-pressed="${k===cur}"><img src="${src(D[k].img)}" alt="" loading="lazy"><span>${D[k].n}</span></button>`).join("")}</div>
+ <p class="step-t" style="margin-top:32px">Pas 2</p><h2 id="where">${cur?"On menjar "+D[cur].n.toLowerCase():"On són"}</h2>
+ <p class="mute" id="dd">${cur?D[cur].d:"Tria un plat a dalt, o toca una foto del mapa."}</p>
+ <div class="filt"><label for="fcom">Comarca</label><select id="fcom"><option value="">Totes les comarques</option>${COMS.map(c=>`<option>${c}</option>`).join("")}</select></div>
+ <div class="seg" role="group" aria-label="Com vols veure els restaurants"><button data-view="map" aria-pressed="${view==="map"}">Mapa</button><button data-view="list" aria-pressed="${view==="list"}">Llista · millor valorats</button></div>
+ <p class="small mute" style="margin:-6px 0 12px">Valoracions de demostració (projecte acadèmic).</p>
+ <div id="map" role="region" aria-label="Mapa de Catalunya amb els restaurants" ${view==="list"?"hidden":""}></div><div id="selc" ${view==="list"?"hidden":""}></div><ol id="rlist" class="rlist" ${view==="map"?"hidden":""}></ol></section>`}
+let view="map";
+function drawList(){const el=$("#rlist");if(!el)return;const list=vis().map(r=>({r,a:avgOf(r.id),n:revsOf(r.id).length})).sort((x,y)=>y.a-x.a||y.n-x.n);
+ el.innerHTML=list.length?"":'<li class="hint">Encara no tenim cap restaurant amb aquests filtres. Prova una altra comarca o un altre plat.</li>';if(list.length)el.innerHTML=list.map(({r,a,n},i)=>`<li><a href="#r-${r.id}"><span class="pos">${i+1}</span><img src="${src(r.img[0][0])}" alt="" loading="lazy"><div><b>${r.nom}</b><span class="mute">${r.poble}</span><span><span class="st">${starTxt(a)}</span> ${fmt(a)} · ${n} ressenyes</span></div></a></li>`).join("")}
+function initMap(){drawList();
+ const el=$("#map");if(!el)return;
+ if(!window.L){el.innerHTML='<p style="padding:20px">El mapa no s\'ha pogut carregar. Revisa la connexió.</p>';return}
+ map=L.map(el,{zoomSnap:.25,attributionControl:false,maxBounds:[[40.2,-0.3],[43,3.6]],minZoom:7}).fitBounds([[40.52,0.16],[42.86,3.33]]);
+ if(CAT)L.geoJSON(CAT,{style:{color:"#A3462D",weight:1.5,fillColor:"#F7F2EA",fillOpacity:1}}).addTo(map);
+ CITIES.forEach(([n,a,b])=>L.marker([a,b],{icon:L.divIcon({className:"city",html:n,iconSize:null}),interactive:false,keyboard:false}).addTo(map));
+ markers={};drawPins()}
+function drawPins(){if(!map||document.getElementById("map").hidden)return;
+ Object.values(markers).forEach(m=>m.remove());markers={};
+ const list=vis();
+ list.forEach(r=>{const m=L.marker(r.ll,{title:r.nom,icon:L.divIcon({className:"",html:`<div class="pin ${r.id===selId?"on":""}" data-id="${r.id}"><img src="${src(r.img[0][0])}" alt=""></div>`,iconSize:[54,54],iconAnchor:[27,27]})}).addTo(map);m.on("click",()=>pick(r.id));markers[r.id]=m});
+ if(list.length){const b=L.latLngBounds(list.map(r=>r.ll));map.flyToBounds(b.pad(.35),{maxZoom:10,duration:.6})}
+ if(!list.some(r=>r.id===selId))selId="";
+ drawSel()}
+function pick(id){selId=id;document.querySelectorAll(".pin").forEach(p=>p.classList.toggle("on",p.dataset.id===id));drawSel();const s=$("#selc");s&&s.scrollIntoView({block:"nearest",behavior:"smooth"})}
+function drawSel(){const el=$("#selc");if(!el)return;const r=R.find(x=>x.id===selId);
+ const n=vis().length;
+ el.innerHTML=r?`<a class="sel" href="#r-${r.id}" style="text-decoration:none;color:var(--ink)"><img src="${src(r.img[0][0])}" alt=""><div><b>${r.nom}</b><span class="mute">${r.poble} · <span class="st">★</span> ${fmt(avgOf(r.id))}</span><br><span style="color:var(--blau);font-weight:600">Veure el restaurant</span></div></a>`:(n?``:`<div class="hint">Encara no tenim cap restaurant amb aquests filtres. Prova una altra comarca o un altre plat.</div>`)}
+
+function resto(id){const r=R.find(x=>x.id===id);
+ return `<section class="wrap band" style="padding-top:18px">
+ <div class="gal" id="gal">${r.img.map(([k,c])=>`<figure><img src="${src(k)}" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`).join("")}</div>
+ <div class="galnav"><button data-gal="-1" aria-label="Foto anterior">‹</button><button data-gal="1" aria-label="Foto següent">›</button></div>
+ <div class="rgrid"><div>
+  <h1>${r.nom}</h1>${sealsHtml(r)}<p class="mute" style="margin-top:-6px" id="havg">${r.poble} · ${r.com} · <span class="st">★</span> ${fmt(avgOf(r.id))} (${revsOf(r.id).length})</p>
+  <p style="font-size:18px">${r.d}</p>
+ </div>
+ <aside class="side"><div class="panel">
+  <dl><dt>Adreça</dt><dd>${r.adr}${r.adr===r.poble?"":", "+r.poble}</dd>${r.tel?`<dt>Telèfon</dt><dd>${r.tel}</dd>`:""}</dl>
+  <a class="btn light full" href="${mapsUrl(r)}" target="_blank" rel="noopener">${MAPS_ICON}Com anar-hi</a>
+  ${r.tel?`<a class="btn light full" href="tel:+34${r.tel.replace(/\s/g,"")}">${PHONE}Trucar · ${r.tel}</a>`:`<a class="btn light full" href="${mapsUrl(r)}" target="_blank" rel="noopener">${PHONE}Trucar</a>`}
+  <button class="btn full" data-book="${r.id}">Reserva una taula</button>
+ </div></aside>
+ <div class="ra2">
+  ${r.p.length?`<h3 style="margin-top:22px">Plats destacats</h3><div class="speci">${r.p.map(k=>`<a href="#cerca-${k}"><img src="${src(D[k].img)}" alt="">${D[k].n}</a>`).join("")}</div>`:""}
+
+  <h2 style="margin-top:30px">Ressenyes</h2><div id="revs"></div>
+  <h3 style="margin-top:26px">Escriu una ressenya</h3>
+  <form id="revf" data-r="${r.id}"><label for="rv-nom">El teu nom</label><input id="rv-nom" required maxlength="40" autocomplete="given-name"><label class="loc"><input type="checkbox" id="rv-loc"> Sóc de la zona</label>
+  <label id="st-l">Puntuació</label><div class="stars" role="radiogroup" aria-labelledby="st-l">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}" role="radio" aria-checked="false" aria-label="${i} de 5">★</button>`).join("")}</div>
+  <fieldset class="pl"><legend>Sobre quins plats? Pots triar-ne uns quants</legend>${[...r.p,"altre"].map(k=>`<label><input type="checkbox" name="plat" value="${k}"><span>${k==="altre"?"Un altre plat de la casa":D[k].n}</span></label>`).join("")}</fieldset>
+  <label for="rv-text">La teva ressenya</label><textarea id="rv-text" required maxlength="600"></textarea>
+  <label for="rv-foto">Foto del tiquet o de la carta</label><p class="small mute" style="margin:0 0 8px">Obligatòria: així sabem que hi has menjat de veritat. La foto no es publica.</p>
+  <label class="upl" id="rv-up"><input id="rv-foto" type="file" accept="image/*"><span id="rv-prev">${CAM}<b>Fes o puja una foto</b></span></label>
+  <button class="btn" style="margin-top:16px">Publica la ressenya</button><div id="revok"></div></form>
+ </div></div></section>`}
+function drawRevs(id){const el=$("#revs");if(!el||el.dataset.id&&el.dataset.id!==id)return;
+ const all=revsOf(id);const av=avgOf(id);const ha=$("#havg");if(ha){const r=R.find(x=>x.id===id);ha.innerHTML=`${r.poble} · ${r.com} · <span class="st">★</span> ${fmt(av)} (${all.length})`}
+ el.innerHTML=(all.length?`<p class="avg"><span class="st">${starTxt(av)}</span> <b>${fmt(av)}</b> <span class="mute">· ${all.length} ressenyes</span></p>`+(all.some(x=>x.ex)?`<p class="small mute exn">Ressenyes de demostració per a aquest projecte acadèmic.</p>`:""):"")+(all.length?all.map(x=>`<div class="rev"><span class="st" aria-label="${+x.punts||0} de 5">${"★".repeat(+x.punts||0)}${"☆".repeat(5-(+x.punts||0))}</span> <b>${esc(x.nom)}</b> <span class="mute small">sobre ${esc((Array.isArray(x.plats)?x.plats:[x.plat]).map(k=>D[k]?D[k].n:"un altre plat").join(", "))}</span>${x.local?' <span class="chk lc">De la zona</span>':""}${!x.ex&&x.prova?' <span class="chk">Visita comprovada</span>':""}<p>${esc(x.text)}</p></div>`).join(""):`<p class="mute">Encara no hi ha ressenyes. Sigues el primer.</p>`)}
+
+function joinForm(){
+ return `<section class="wrap band" style="max-width:720px"><h1>Ets un restaurant?</h1>
+ <p style="font-size:18px">Si cuines plats catalans de tota la vida, omple això. L'equip de TaulaCat ho revisarà a mà i et trucarà. No cobrem comissions.</p>
+ <form id="joinf"><label for="j-nom">Nom del restaurant</label><input id="j-nom" required maxlength="80">
+ <label for="j-poble">Poble o ciutat</label><input id="j-poble" required maxlength="60">
+ <label for="j-adr">Adreça</label><input id="j-adr" required maxlength="120">
+ <label for="j-plat">El vostre plat estrella</label><input id="j-plat" required maxlength="80" placeholder="Ex.: fricandó amb moixernons">
+ <label for="j-tel">Telèfon del restaurant</label><input id="j-tel" type="tel" required maxlength="20" inputmode="tel">
+ <label for="j-txt">Explica'ns el restaurant (opcional)</label><textarea id="j-txt" maxlength="600"></textarea>
+ <button class="btn full" style="margin-top:18px">Envia per revisar</button></form><div id="joinok"></div></section>`}
+
+/* ---------- reserva en passos grans ---------- */
+const ICON={sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#E8B23A" stroke="#E8B23A"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="#E8B23A"/></svg>',moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="#1F4E8C"/></svg>',person:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',tick:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
+const CAM='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const PHONE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l3 .4 1.3 4-2 1.6a12 12 0 0 0 5.6 5.6l1.6-2 4 1.3.4 3c0 1.2-1 2.1-2.2 2.1A16.5 16.5 0 0 1 4.5 5.7c0-1.2.9-2.2 2.1-2.2z" fill="#5C6B3A"/></svg>';
+const KM0=["la-moixina","emporium","fussimanya"];
+const SEALS={km:{n:"Km 0",t:"Km 0: la majoria d'ingredients vénen de menys de 100 km.",i:'<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#5C6B3A"/><path d="M12 27c0-9 6-15 16-16-1 10-7 16-16 16z" fill="#F7F2EA"/><path d="M12 27l9-9" stroke="#5C6B3A" stroke-width="2" stroke-linecap="round"/></svg>'},
+ rt:{n:"Recepta tradicional",t:"Recepta tradicional: el plat es fa com mana la tradició catalana.",i:'<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#A3462D"/><path d="M9 21h22a11 7 0 0 1-22 0z" fill="#F7F2EA"/><path d="M7 21h26" stroke="#F7F2EA" stroke-width="2.4" stroke-linecap="round"/><path d="M16 16q-2-3 0-6M21 16q-2-3 0-6M26 16q-2-3 0-6" stroke="#E8B23A" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'}};
+function sealsOf(r){const o=[];if(KM0.includes(r.id))o.push("km");if(/tradici|tota la vida|clàssic|casolana|família|familiar|des del 1|18[0-9][0-9]|19[0-6][0-9]/i.test(r.d))o.push("rt");return o}
+function sealsHtml(r){const ss=sealsOf(r);if(!ss.length)return"";return `<div class="seals" aria-label="Segells">${ss.map(k=>`<button type="button" class="seal" data-seal="${k}" aria-label="${SEALS[k].n}" aria-expanded="false">${SEALS[k].i}<span class="tip" role="tooltip">${SEALS[k].t}</span></button>`).join("")}</div>`}
+const DIES=["diumenge","dilluns","dimarts","dimecres","dijous","divendres","dissabte"];
+const MESOS=["de gener","de febrer","de març","d'abril","de maig","de juny","de juliol","d'agost","de setembre","d'octubre","de novembre","de desembre"];
+let B=null;
+function days(){const out=[],t=new Date();for(let i=0;i<6;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);out.push({d,l:i==0?"Avui":i==1?"Demà":DIES[d.getDay()][0].toUpperCase()+DIES[d.getDay()].slice(1),s:d.getDate()+" "+MESOS[d.getMonth()]})}return out}
+function book(id){B={id,step:0,date:null,cal:false,calM:null,hora:"",n:2,nom:""};drawBook()}
+const same=(a,b)=>a&&b&&a.toDateString()===b.toDateString();
+function lab(d){const t=new Date(),tm=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1);return{l:same(d,t)?"Avui":same(d,tm)?"Demà":DIES[d.getDay()][0].toUpperCase()+DIES[d.getDay()].slice(1),s:d.getDate()+" "+MESOS[d.getMonth()]}}
+const MN=["Gener","Febrer","Març","Abril","Maig","Juny","Juliol","Agost","Setembre","Octubre","Novembre","Desembre"];
+const CALI='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+function calHtml(){const t=new Date(),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate());const m=B.calM,y=m.getFullYear(),mo=m.getMonth();const first=(new Date(y,mo,1).getDay()+6)%7,n=new Date(y,mo+1,0).getDate();const max=new Date(t.getFullYear(),t.getMonth()+3,1);
+ let c="";for(let i=0;i<first;i++)c+="<i></i>";for(let d=1;d<=n;d++){const dt=new Date(y,mo,d);c+=`<button data-date="${y}-${mo+1}-${d}" class="${same(dt,B.date)?"on":""}" ${dt<t0?"disabled":""} aria-label="${d} ${MESOS[mo]}">${d}</button>`}
+ return `<div class="calh"><button data-calm="-1" aria-label="Mes anterior" ${y===t.getFullYear()&&mo===t.getMonth()?"disabled":""}>‹</button><b>${MN[mo]} ${y}</b><button data-calm="1" aria-label="Mes següent" ${new Date(y,mo+1,1)>=max?"disabled":""}>›</button></div><div class="cal">${["Dl","Dt","Dc","Dj","Dv","Ds","Dg"].map(x=>"<span>"+x+"</span>").join("")}${c}</div>`}
+function drawBook(){if(!B){layer.innerHTML="";return}const r=R.find(x=>x.id===B.id);const ds=days();let body="",next="Següent",can=true;
+ if(B.step===0){const quick=ds.some(x=>same(x.d,B.date));body=B.cal?`<h2>Quin dia?</h2>${calHtml()}<button class="other" data-cal="close">Tornar als dies propers</button>`:`<h2>Quin dia?</h2><div class="big">${ds.map((x,i)=>`<button data-day="${i}" class="${same(x.d,B.date)?"on":""}">${x.l}<small>${x.s}</small></button>`).join("")}</div><button class="other ${B.date&&!quick?"on":""}" data-cal="open">${CALI}${B.date&&!quick?lab(B.date).l+", "+lab(B.date).s:"Un altre dia"}</button>`;can=!!B.date}
+ else if(B.step===1){body=`<h2>A quina hora?</h2><p class="mute" style="text-align:center;font-size:18px">Per dinar</p><div class="big h3">${["13:00","13:30","14:00","14:30","15:00"].map(h=>`<button data-h="${h}" class="${B.hora===h?"on":""}">${ICON.sun}${h}</button>`).join("")}</div><p class="mute" style="text-align:center;font-size:18px;margin-top:18px">Per sopar</p><div class="big h3">${["20:00","20:30","21:00","21:30","22:00"].map(h=>`<button data-h="${h}" class="${B.hora===h?"on":""}">${ICON.moon}${h}</button>`).join("")}</div>`;can=!!B.hora}
+ else if(B.step===2){body=`<h2>Quantes persones?</h2><div class="count"><button data-n="-1" aria-label="Una persona menys" ${B.n<=1?"disabled":""}>−</button><output aria-live="polite">${B.n}</output><button data-n="1" aria-label="Una persona més" ${B.n>=12?"disabled":""}>+</button></div><div class="people" aria-hidden="true">${ICON.person.repeat(B.n)}</div>`}
+ else if(B.step===3){body=`<h2>Com et dius?</h2><input id="bk-nom" value="${esc(B.nom)}" maxlength="40" autocomplete="given-name" aria-label="El teu nom" placeholder="El teu nom">`;next="Fet!";can=true}
+ else{const x=lab(B.date);body=`<div class="ticket"><div class="tick">${ICON.tick}</div><h2 style="margin:0 0 10px">Ja està, ${esc(B.nom)}!</h2><p><b>${r.nom}</b></p><p>${x.l}, ${x.s}</p><p>A les ${B.hora}</p><p>${B.n} ${B.n==1?"persona":"persones"}</p></div><p class="mute" style="text-align:center;margin-top:16px">Això és una demo: no s'ha enviat res al restaurant.${r.tel?" Per reservar de veritat, truca al "+r.tel+".":""}</p>`}
+ layer.innerHTML=`<div class="kid" role="dialog" aria-modal="true" aria-label="Reserva a ${esc(r.nom)}"><div class="top"><button class="x" data-bk="close" aria-label="Tanca">×</button><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<=B.step?"on":""}"></i>`).join("")}</div><span style="width:52px"></span></div>
+ <div class="body"><p class="mute" style="text-align:center;margin:0">${r.nom}</p>${body}</div>
+ <div class="nav">${B.step>0&&B.step<4?'<button class="btn light" data-bk="back">Enrere</button>':""}${B.step<4?`<button class="btn" data-bk="next" ${can?"":"disabled style=\"opacity:.4\""}>${next}</button>`:'<button class="btn" data-bk="close">Tancar</button>'}</div></div>`;
+ if(B.step===3)setTimeout(()=>{const i=$("#bk-nom");i&&i.focus()},30)}
+
+/* ---------- router ---------- */
+function render(){const h=location.hash.slice(1)||"inici";let key=h;
+ map&&map.remove();map=null;B=null;layer.innerHTML="";
+ if(h.startsWith("r-")&&R.some(r=>r.id===h.slice(2))){const id=h.slice(2);app.innerHTML=resto(id);$("#revs").dataset.id=id;drawRevs(id);watch();key=""}
+ else if(h==="cerca"||h.startsWith("cerca-")){app.innerHTML=search(D[h.slice(6)]?h.slice(6):"");selId="";if(view==="map")initMap();else drawList();key="cerca"}
+ else if(h==="restaurant"){app.innerHTML=joinForm()}
+ else{app.innerHTML=home();key="inici"}
+ document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===key));
+ window.scrollTo(0,0)}
+window.addEventListener("hashchange",render);
+
+let stars=0;
+document.addEventListener("click",e=>{if(e.target.closest("[data-golist]"))view="list";const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+ if(d.seal){const o=t.getAttribute("aria-expanded")==="true";document.querySelectorAll(".seal").forEach(x=>x.setAttribute("aria-expanded","false"));t.setAttribute("aria-expanded",String(!o));return}
+ if(d.view){view=d.view;document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));$("#map").hidden=view!=="map";$("#selc").hidden=view!=="map";$("#rlist").hidden=view!=="list";if(view==="map"){if(!map)initMap();else{map.invalidateSize();drawPins()}}drawList();return}
+ if(d.dish){cur=cur===d.dish?"":d.dish;q="";$("#sq")&&($("#sq").value="",$("#sinfo").textContent="");history.replaceState(null,"",cur?"#cerca-"+cur:"#cerca");document.querySelectorAll("#dsel .dish").forEach(b=>{b.classList.toggle("on",b.dataset.dish===cur);b.setAttribute("aria-pressed",b.dataset.dish===cur)});$("#where").textContent=cur?"On menjar "+D[cur].n.toLowerCase():"On són";$("#dd").textContent=cur?D[cur].d:"Tria un plat a dalt, o toca una foto del mapa.";drawPins();drawList();$("#where").scrollIntoView({behavior:"smooth"});return}
+ if(d.gal){const g=$("#gal");g.scrollBy({left:g.clientWidth*+d.gal,behavior:"smooth"});return}
+ if(d.star){stars=+d.star;document.querySelectorAll("[data-star]").forEach(b=>{b.classList.toggle("on",+b.dataset.star<=stars);b.setAttribute("aria-checked",+b.dataset.star===stars)});return}
+ if(d.book){book(d.book);return}
+ if(B){if(d.day!==undefined){B.date=days()[+d.day].d;drawBook()}else if(d.cal){B.cal=d.cal==="open";if(B.cal){const b=B.date||new Date();B.calM=new Date(b.getFullYear(),b.getMonth(),1)}drawBook()}else if(d.calm){B.calM=new Date(B.calM.getFullYear(),B.calM.getMonth()+ +d.calm,1);drawBook()}else if(d.date){const[y,m,dd]=d.date.split("-").map(Number);B.date=new Date(y,m-1,dd);drawBook()}else if(d.h){B.hora=d.h;drawBook()}else if(d.n){B.n=Math.max(1,Math.min(12,B.n+ +d.n));drawBook()}
+  else if(d.bk==="close"){B=null;drawBook()}else if(d.bk==="back"){B.step--;drawBook()}
+  else if(d.bk==="next"){if(B.step===3){B.nom=($("#bk-nom").value||"").trim()||"amic";}B.step++;drawBook()}}});
+document.addEventListener("change",e=>{if(e.target.id==="fcom"){com=e.target.value;drawPins();drawList();return}if(e.target.id!=="rv-foto")return;const fl=e.target.files[0];const p=$("#rv-prev");if(!fl){p.innerHTML=CAM+"<b>Fes o puja una foto</b>";$("#rv-up").classList.remove("has");return}const u=URL.createObjectURL(fl);p.innerHTML=`<img src="${u}" alt="La teva foto"><b>Foto afegida</b><span class="mute small">Toca per canviar-la</span>`;$("#rv-up").classList.add("has")});
+function setDishUI(){document.querySelectorAll("#dsel .dish").forEach(b=>{b.classList.toggle("on",b.dataset.dish===cur);b.setAttribute("aria-pressed",b.dataset.dish===cur)});$("#where").textContent=cur?"On menjar "+D[cur].n.toLowerCase():"On són";$("#dd").textContent=cur?D[cur].d:"Tria un plat a dalt, o toca una foto del mapa.";history.replaceState(null,"",cur?"#cerca-"+cur:"#cerca")}
+function runSearch(){const nq=norm($("#sq").value);const dm=nq?Object.keys(D).filter(k=>norm(D[k].n+" "+k).includes(nq)):[];
+ if(dm.length===1){cur=dm[0];q=""}else{q=$("#sq").value;if(!nq)q=""}
+ setDishUI();drawPins();drawList();const n=vis().length;
+ $("#sinfo").innerHTML=nq?(dm.length===1?`Hem trobat <b>${D[cur].n}</b> · ${n} ${n==1?"restaurant":"restaurants"}`:n?`${n} ${n==1?"resultat":"resultats"} per «${esc($("#sq").value)}»`:`Encara no tenim res per «${esc($("#sq").value)}». Prova amb un altre plat o un altre poble.`):""}
+document.addEventListener("input",e=>{if(e.target.id==="sq"){runSearch();return}if(e.target.id==="bk-nom"&&B)B.nom=e.target.value});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&B){B=null;drawBook()}if(e.key==="Enter"&&e.target.id==="bk-nom"){e.preventDefault();$("[data-bk=next]").click()}});
+
+document.addEventListener("submit",async e=>{e.preventDefault();const f=e.target;if(f.id==="sboxf"){runSearch();$("#where").scrollIntoView({behavior:"smooth"});return}
+ if(f.id==="revf"){const ok=$("#revok");if(!stars){ok.innerHTML='<div class="ok">Tria una puntuació d\'1 a 5 estrelles.</div>';return}
+  const fl=$("#rv-foto").files[0];if(!fl||!/^image\//.test(fl.type)){ok.innerHTML='<div class="ok">Falta la foto del tiquet o de la carta. Sense prova no podem publicar la ressenya.</div>';$("#rv-up").focus();return}
+  const plats=[...f.querySelectorAll("[name=plat]:checked")].map(x=>x.value);if(!plats.length){ok.innerHTML='<div class="ok">Tria almenys un plat.</div>';return}
+  const v={prova:true,local:$("#rv-loc").checked,plats,r:f.dataset.r,nom:$("#rv-nom").value.trim().slice(0,40),punts:stars,plat:plats[0],text:$("#rv-text").value.trim().slice(0,600),t:Date.now()};
+  let where="shared";try{if(!db)throw 0;await db.collection("ressenyes").add(v)}catch(err){where="local";saveLocal(LS,v)}
+  f.reset();stars=0;$("#rv-prev").innerHTML=CAM+"<b>Fes o puja una foto</b>";$("#rv-up").classList.remove("has");document.querySelectorAll("[data-star]").forEach(b=>b.classList.remove("on"));drawRevs(v.r);
+  ok.innerHTML=`<div class="ok">Gràcies, ${esc(v.nom)}! ${where==="shared"?"La teva ressenya ja es veu.":"La ressenya s'ha desat en aquest dispositiu (prototip)."}</div>`}
+ if(f.id==="joinf"){const v={nom:$("#j-nom").value.trim(),poble:$("#j-poble").value.trim(),adr:$("#j-adr").value.trim(),plat:$("#j-plat").value.trim(),tel:$("#j-tel").value.trim(),text:$("#j-txt").value.trim(),t:Date.now(),estat:"pendent"};
+  let where="shared";try{if(!db)throw 0;await db.collection("altes").add(v)}catch(err){where="local";saveLocal("taulacat-altes",v)}
+  f.remove();$("#joinok").innerHTML=`<div class="ticket" style="text-align:left"><div class="tick" style="margin:0 0 12px">${ICON.tick}</div><h2>Rebut, ${esc(v.nom)}.</h2><p style="font-size:18px">L'equip ho revisarà a mà i et trucarem al ${esc(v.tel)}. Si encaixa, et visitarem abans de publicar-te.</p>${where==="local"?'<p class="small mute" style="font-size:14px">Prototip: la sol·licitud s\'ha desat només en aquest navegador.</p>':""}</div>`}});
+
+$("#credits").innerHTML=CREDITS.map(([k,a,l,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${k}</a>: ${esc(a)}, ${l}</li>`).join("");
+render();
+}
+</script>
+</body>
+</html>
